@@ -2,9 +2,32 @@
 
 像刷短视频一样刷 GitHub 项目。为安卓用户提供 iOS 式的感官体验，同时保持安卓高刷的跟手流畅。
 
-> 一屏一卡，竖向滑动。每个项目一张毛玻璃卡片：封面、简介、星数、语言、标签。双击收藏，点开看详情和 Release 下载。
+> 一屏一卡，竖向滑动。每个项目一张毛玻璃卡片：封面、中文解读、星数、语言、标签。双击收藏，点开看详情和 Release 下载。
 
 **在线刷**：https://qazxn27-sketch.github.io/github-card-feed/ （GitHub Pages，手机浏览器打开可加到桌面）
+
+**安卓 APK**：[下载最新构建](https://github.com/qazxn27-sketch/github-card-feed/releases/download/android-debug-latest/github-card-feed-debug.apk)（debug 签名真机验收版，见下方「安卓 App」）
+
+## 灵感与定位
+
+灵感借鉴了 [Komi Store](https://github.com/komi-store/komi-store) 等 GitHub 项目发现类应用——它们证明了「在手机上发现开源项目」是真需求。但本项目走另一条路线：**不是商店式列表浏览，而是短视频式沉浸刷卡**。打开就刷，一屏一个项目，中文先看懂，感兴趣再点进去下载；刷到不喜欢的长按屏蔽，越刷越对胃口。
+
+## 和 Komi Store 有什么不同
+
+先说清：Komi Store 是成熟得多的跨平台应用商店（安卓/桌面、Release 浏览安装与更新管理、多源下载等），本项目不和它拼商店功能，拼的是「刷着发现」的体验。只列可核实的差异，各有侧重，欢迎都试试：
+
+| | GitHub 项目卡片流（本项目） | Komi Store |
+| --- | --- | --- |
+| 定位 | 刷卡片发现新项目，轻量、打开就刷 | 应用商店：发现、安装、更新已发布应用 |
+| 发现方式 | 竖向一屏一卡沉浸刷卡，七频道（推荐/新发/AI/效率/设计/开发/学习） | 商店式分类、趋势与列表浏览 |
+| 中文体验 | 卡片简介英文先上屏、中文一句话解读后补，原文可折叠对照 | 项目页 README 可翻译 |
+| 每日新发 | 专设频道：近 3 天**新建**且高星的优质项目，NEW 角标 + 红点提醒 | 有最近发布/趋势等榜单，偏已发布应用 |
+| 排行榜 | 周增长 / 月增长 / 总星标 / 总下载四榜（口径界面内标注） | 趋势 / 热门发布 / 最受欢迎等 |
+| 个性化 | 自选背景图、暗罩、字体、屏蔽词、不感兴趣、隐藏已看、内容偏好六分组设置 | 商店与安装相关设置 |
+| 触感与流畅 | 安卓原生震动 + 合成咔哒音、请求最高刷新率、缓存先行 | 原生跨平台应用 |
+| 体量与部署 | MIT 开源，单文件前端，网页/PWA/APK 同一套代码，可自部署 | Apache-2.0 开源，Kotlin Multiplatform 原生应用 |
+
+一句话：想找工具装应用，用 Komi Store；想每天花几分钟刷刷有什么新项目，用卡片流。
 
 | 卡片流 | 排行榜 | 详情与下载 |
 | :---: | :---: | :---: |
@@ -44,13 +67,13 @@ python3 -m http.server 8000
 
 Capacitor 壳打包同一套卡片流：原生触感震动（Haptics 插件）、请求设备最高刷新率（90/120Hz）、网页资源离线打包进 APK、粉色图标与启动屏。
 
-**下载安装**：到本仓库 [Releases](https://github.com/qazxn27-sketch/github-card-feed/releases) 下载 `github-card-feed-debug.apk`，安卓手机打开安装即可（需允许「安装未知应用」）。
+**下载安装**：[直接下载最新 APK](https://github.com/qazxn27-sketch/github-card-feed/releases/download/android-debug-latest/github-card-feed-debug.apk)（约 4.4MB），或到 [Releases](https://github.com/qazxn27-sketch/github-card-feed/releases/tag/android-debug-latest) 查看；安卓手机打开安装即可（需允许「安装未知应用」）。每次推送相关文件，Actions 自动构建并更新这个下载。
 
 **签名说明**：当前 APK 为 **debug 调试签名**，仅供真机验收，**不可上架应用市场**；覆盖安装新版需同为 debug 签名（换正式签名时需先卸载旧版）。
 
-**云端构建**：GitHub Actions（`.github/workflows/android.yml`）在相关文件推送到 main 时自动构建并上传 artifact；手动触发 workflow 或打 `v*` tag 时同时发布 Release 附 APK。
+**云端构建**：GitHub Actions（`.github/workflows/android.yml`）在相关文件推送到 main 时自动构建，更新 `android-debug-latest` 预发布 Release；打 `v*` tag 发正式版 Release。
 
-**本地构建**（需 Node 20+、JDK 21、Android SDK）：
+**本地构建**（需 Node 24+、JDK 21、Android SDK；Capacitor 9 CLI 要求 Node ≥24）：
 
 ```bash
 npm install
