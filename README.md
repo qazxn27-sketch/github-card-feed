@@ -36,6 +36,27 @@ python3 -m http.server 8000
 # 打开 http://localhost:8000
 ```
 
+## 安卓 App
+
+Capacitor 壳打包同一套卡片流：原生触感震动（Haptics 插件）、请求设备最高刷新率（90/120Hz）、网页资源离线打包进 APK、粉色图标与启动屏。
+
+**下载安装**：到本仓库 [Releases](https://github.com/qazxn27-sketch/github-card-feed/releases) 下载 `github-card-feed-debug.apk`，安卓手机打开安装即可（需允许「安装未知应用」）。
+
+**签名说明**：当前 APK 为 **debug 调试签名**，仅供真机验收，**不可上架应用市场**；覆盖安装新版需同为 debug 签名（换正式签名时需先卸载旧版）。
+
+**云端构建**：GitHub Actions（`.github/workflows/android.yml`）在相关文件推送到 main 时自动构建并上传 artifact；手动触发 workflow 或打 `v*` tag 时同时发布 Release 附 APK。
+
+**本地构建**（需 Node 20+、JDK 21、Android SDK）：
+
+```bash
+npm install
+npm run cap:sync        # 复制网页到 www/ 并同步到 android/
+cd android && ./gradlew assembleDebug
+# APK 在 android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+注：仓库只存放文本文件，`gradle-wrapper.jar` 与图标 PNG 不进仓（图标/启动屏为 vector drawable）；本地若缺 wrapper jar，先装 Gradle 后在 `android/` 执行 `gradle wrapper` 生成。
+
 ## 数据说明
 
 - 项目数据来自 GitHub 公开 API，未登录限流：搜索 10 次/分钟、核心 60 次/小时。
@@ -53,7 +74,8 @@ python3 -m http.server 8000
 - [x] 中文翻译接入（简介，免费分层方案）
 - [ ] README 摘要中文翻译
 - [ ] 接入 GitHub Token（核心限流 5000 次/小时）
-- [ ] 安卓应用（WebView 壳 → 原生触感与高刷）
+- [x] 安卓应用壳（Capacitor：原生触感、高刷、离线打包，Actions 构建 APK）
+- [ ] 安卓正式签名与上架
 - [ ] 个性化推荐与订阅频道
 
 ## 说明

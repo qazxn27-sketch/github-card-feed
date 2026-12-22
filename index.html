@@ -215,7 +215,12 @@ function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); c
 let audioCtx = null;
 function haptic(tier){
   const vib = {tap:18, switch:28, fav:[30,40,55]}[tier] || 18;
-  if (navigator.vibrate) try{ navigator.vibrate(vib); }catch(e){}
+  // 安卓 App 壳里优先原生触感（Capacitor Haptics），网页回退 navigator.vibrate
+  const nativeHaptics = window.Capacitor?.Plugins?.Haptics;
+  if (nativeHaptics?.impact){
+    const style = {tap:"LIGHT", switch:"MEDIUM", fav:"HEAVY"}[tier] || "LIGHT";
+    try{ nativeHaptics.impact({style}); }catch(e){}
+  } else if (navigator.vibrate) try{ navigator.vibrate(vib); }catch(e){}
   if (!soundOn) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
@@ -686,7 +691,9 @@ for (let i=0;i<5;i++){
 
 paintSound(); paintSmooth();
 loadChannel(channel, false);
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+// App 壳内资源已离线打包，跳过 SW 避免缓存旧版；网页版照常注册
+const isNativeApp = !!(window.Capacitor?.isNativePlatform?.());
+if (!isNativeApp && "serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
