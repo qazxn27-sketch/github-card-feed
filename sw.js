@@ -1,5 +1,5 @@
 // 简单缓存壳：缓存应用外壳，GitHub API 与封面图走网络（数据新鲜优先）
-const CACHE = "github-card-feed-v8";
+const CACHE = "github-card-feed-v9"; // v1.4.0 顶栏三区 UI，升版清旧壳
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./assets/wallpaper.js", "./assets/seed.js"];
 
 self.addEventListener("install", (e) => {

@@ -29,29 +29,64 @@ body.has-wallpaper::before{content:"";position:fixed;inset:0;background:linear-g
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:active{transform:scale(.94)}
 #app{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;padding-top:var(--safe-top)}
-/* 顶栏两行：频道独占一行，图标第二行，互不重合 */
-header{flex:0 0 auto;padding:8px calc(10px + var(--safe-right)) 6px calc(10px + var(--safe-left));max-width:640px;width:100%;margin:0 auto}
-.channels{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+/* 顶栏三区（v1.4.0）：发现区（频道+榜单）/ 工具区（搜索·收藏·刷新）/ 个人区（设置+连接状态）
+   每区一个毛玻璃容器，区内按钮触控区 >=44px；喇叭/背景等低频项收进设置页 */
+header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px + var(--safe-left));max-width:640px;width:100%;margin:0 auto}
+.zone{
+  background:var(--glass);border:1px solid var(--line);border-radius:22px;
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
+  box-shadow:0 10px 28px rgba(160,40,85,.14);
+}
+/* 发现区：左 4x2 频道胶囊，右榜单竖钮，同组容器 */
+.zone-discover{display:flex;gap:8px;padding:7px;align-items:stretch}
+.channels{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .channels button{
-  position:relative;padding:8px 0;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);
-  background:var(--glass);border:1px solid var(--line);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  position:relative;min-height:44px;padding:0 2px;border-radius:999px;font-size:13px;font-weight:650;color:var(--muted);
+  background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.55);
   transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .18s,color .18s;white-space:nowrap;
 }
 .channels button.on{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;box-shadow:0 8px 20px rgba(201,24,74,.35)}
-.toolbar{display:flex;align-items:center;gap:6px;margin-top:7px}
-.toolbar .spacer{flex:1}
-.tool{
-  min-width:40px;height:36px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;
-  background:var(--glass);border:1px solid var(--line);color:var(--ink);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  transition:transform .15s cubic-bezier(.34,1.56,.64,1),opacity .15s;
+.boardbtn{
+  flex:0 0 58px;min-width:52px;min-height:44px;border-radius:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:13px;font-weight:800;color:var(--rose);
+  background:linear-gradient(160deg,rgba(255,214,228,.95),rgba(255,179,201,.72));
+  border:1px solid rgba(255,255,255,.7);
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1);
 }
-.tool.off{opacity:.45}
-#progress{height:4px;border-radius:99px;background:rgba(255,255,255,.5);overflow:hidden;margin:7px 4px 0}
+.boardbtn .bic{font-size:21px;line-height:1}
+/* 第二行：工具区 + 个人区并排，区间留白分隔 */
+.subzones{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.zone-tools{flex:1;min-width:0;display:flex;gap:6px;padding:6px}
+.tool{
+  flex:1;min-width:44px;min-height:44px;padding:0 6px;border-radius:999px;font-size:13.5px;font-weight:700;
+  background:rgba(255,255,255,.52);border:1px solid rgba(255,255,255,.55);color:var(--ink);
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+.zone-personal{flex:0 0 auto;display:flex;padding:6px}
+.personal-btn{
+  min-height:44px;min-width:108px;padding:0 13px 0 7px;border-radius:999px;
+  display:flex;align-items:center;gap:8px;color:#fff;
+  background:linear-gradient(135deg,var(--pink),var(--rose));
+  box-shadow:0 8px 20px rgba(201,24,74,.32);
+  transition:transform .15s cubic-bezier(.34,1.56,.64,1);
+}
+.personal-btn .avatar{
+  width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  background:rgba(255,255,255,.28);border:1.5px solid rgba(255,255,255,.75);font-size:16px;overflow:hidden;
+}
+.personal-btn .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.personal-btn .ptext{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
+.personal-btn .ptext b{font-size:14px}
+.personal-btn .ptext small{font-size:10.5px;opacity:.92;max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 进度行：计数胶囊 + 进度条 */
+.progressrow{display:flex;align-items:center;gap:8px;margin:7px 2px 0}
+#progress{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.5);overflow:hidden}
 #progress i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--rose));transform-origin:left;transform:scaleX(0);transition:transform .25s ease}
-#count{font-size:12px;color:#fff;text-shadow:0 1px 6px rgba(120,20,60,.55);font-weight:700;min-width:44px;text-align:center}
+#count{font-size:12px;color:var(--rose);font-weight:750;min-width:52px;text-align:center;
+  background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* 卡片流 */
 #feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #feed::-webkit-scrollbar{display:none}
@@ -97,10 +132,10 @@ header{flex:0 0 auto;padding:8px calc(10px + var(--safe-right)) 6px calc(10px + 
 @keyframes fall{to{transform:translate3d(-46px,110dvh,0) rotate(560deg)}}
 @media (prefers-reduced-motion:reduce){.petal{display:none}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* 流畅模式 / 无 backdrop-filter 降级 */
-body.smooth .card,body.smooth .channels button,body.smooth .tool{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
+body.smooth .card,body.smooth .zone,body.smooth #count{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
 body.smooth .petal{display:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .card,.channels button,.tool{background:var(--glass-strong)}
+  .card,.zone,#count{background:var(--glass-strong)}
 }
 /* 抽屉 / 面板 */
 .sheet{position:fixed;inset:0;z-index:10;display:none}
@@ -175,23 +210,32 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 .skel{flex:1;border-radius:28px;background:linear-gradient(110deg,rgba(255,255,255,.45) 30%,rgba(255,255,255,.8) 50%,rgba(255,255,255,.45) 70%);background-size:220% 100%;animation:shim 1.2s infinite}
 @keyframes shim{to{background-position:-220% 0}}
 @media (max-width:480px){
-  .toolbar{gap:5px}
-  .tool{min-width:38px;height:34px;padding:0 8px;font-size:12.5px}
-  #count{min-width:38px;font-size:11.5px}
-  .channels{gap:4px}.channels button{font-size:11.5px;padding:7px 0}
+  header{padding-left:calc(8px + var(--safe-left));padding-right:calc(8px + var(--safe-right))}
+  .channels button{font-size:12.5px}
+  .boardbtn{flex-basis:54px}
+  .tool{font-size:13px;gap:4px}
+  .personal-btn{min-width:100px}
+  #count{min-width:48px;font-size:11.5px}
   .slide{padding-left:calc(10px + var(--safe-left));padding-right:calc(10px + var(--safe-right))}
   .body{padding:14px 15px}
 }
 @media (max-width:400px){
-  .tool .tl{display:none}
-  .tool{min-width:36px;padding:0 6px}
-  #count{min-width:34px}
+  .channels button{font-size:12px}
+  .tool{font-size:12.5px;padding:0 4px}
+  .personal-btn{min-width:96px;padding-right:10px}
+  .personal-btn .ptext small{max-width:60px}
   .name{font-size:calc(19px*var(--font-scale))}.desc{font-size:calc(14px*var(--font-scale));-webkit-line-clamp:3}
 }
 @media (max-width:340px){
-  .channels button{font-size:10px}
-  .tool{min-width:32px;height:32px;font-size:12px}
-  .toolbar{gap:4px}
+  .zone-discover{padding:6px;gap:6px}
+  .channels{gap:5px}.channels button{font-size:11.5px}
+  .boardbtn{flex-basis:48px;font-size:12px}
+  .subzones{gap:6px}
+  .tool{font-size:12px;gap:3px;padding:0 2px}
+  .personal-btn{min-width:88px;padding:0 9px 0 5px;gap:6px}
+  .personal-btn .avatar{width:28px;height:28px}
+  .personal-btn .ptext b{font-size:13px}
+  .personal-btn .ptext small{max-width:52px}
   .name{font-size:calc(17px*var(--font-scale))}
 }
 @media (min-width:700px){
@@ -203,19 +247,30 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <body>
 <div id="app">
   <header>
-    <nav class="channels" id="channels" aria-label="频道"></nav>
-    <div class="toolbar">
-      <button class="tool" id="btnBoard" title="排行榜">🏆<span class="tl">榜</span></button>
-      <button class="tool" id="btnSearch" title="搜索">🔍<span class="tl">搜</span></button>
-      <button class="tool" id="btnFav" title="收藏">♥<span class="tl">藏</span></button>
-      <div class="spacer"></div>
-      <span id="count">–</span>
-      <button class="tool" id="btnWall" title="自选壁纸（本地，不分发）">🖼<span class="tl">图</span></button>
-      <button class="tool" id="btnSettings" title="设置">⚙<span class="tl">设</span></button>
-      <button class="tool" id="btnSound" title="触感音效开关">🔊</button>
-      <button class="tool" id="btnRefresh" title="换一批">↻<span class="tl">刷</span></button>
+    <!-- 发现区：频道分类 + 排行榜同组 -->
+    <section class="zone zone-discover" aria-label="发现区：频道与排行榜">
+      <nav class="channels" id="channels" aria-label="频道"></nav>
+      <button class="boardbtn" id="btnBoard" title="排行榜"><span class="bic">🏆</span>榜单</button>
+    </section>
+    <div class="subzones">
+      <!-- 工具区：搜索 / 收藏 / 刷新 -->
+      <section class="zone zone-tools" aria-label="工具区">
+        <button class="tool" id="btnSearch" title="搜索">🔍搜索</button>
+        <button class="tool" id="btnFav" title="收藏">♥收藏</button>
+        <button class="tool" id="btnRefresh" title="换一批">↻刷新</button>
+      </section>
+      <!-- 个人区：设置单独成区，合并连接状态/头像入口；音效、背景等低频项在设置页内 -->
+      <section class="zone zone-personal" aria-label="个人区">
+        <button class="personal-btn" id="btnSettings" title="设置">
+          <span class="avatar" id="authAvatar">⚙</span>
+          <span class="ptext"><b>设置</b><small id="authStatus">未连接</small></span>
+        </button>
+      </section>
     </div>
-    <div id="progress"><i></i></div>
+    <div class="progressrow">
+      <span id="count">–</span>
+      <div id="progress"><i></i></div>
+    </div>
   </header>
   <main id="feed" aria-live="polite"></main>
 </div>
@@ -246,7 +301,7 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.3.2";
+const APP_VERSION = "1.4.0";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
@@ -417,7 +472,7 @@ function clearAuth(){
   ghToken = ""; ghUser = null; ghAuthKind = ""; starredSet = new Set();
   try{ ["gcf-gh-token","gcf-gh-user","gcf-gh-kind","gcf-starred"]
     .forEach(k=>localStorage.removeItem(k)); }catch(e){}
-  paintHearts();
+  paintHearts(); paintAuthEntry();
 }
 async function connectWithToken(token, kind){
   const user = await gh("/user", {token});   /* 先验证，成功才落盘 */
@@ -427,7 +482,7 @@ async function connectWithToken(token, kind){
   save("gcf-gh-token", ghToken); save("gcf-gh-user", ghUser); save("gcf-gh-kind", kind);
   rateCooldown.search = 0; rateCooldown.core = 0;   /* 额度已提升，清掉旧冷却 */
   await syncStarred().catch(()=>{});
-  paintHearts();
+  paintHearts(); paintAuthEntry();
   return ghUser;
 }
 let syncingStarred = false;
@@ -1226,7 +1281,7 @@ panel.addEventListener("click", e=>{
       else restoreEnglish();
       toast(translateOn?"中文翻译开":"中文翻译关（显示英文）");
     } else if (key==="sound"){
-      soundOn = !soundOn; save("gcf-sound", soundOn); paintSound();
+      soundOn = !soundOn; save("gcf-sound", soundOn);
       toast(soundOn?"触感音效开":"触感音效关");
     } else if (key==="smooth"){
       smooth = !smooth; save("gcf-smooth", smooth); paintSmooth();
@@ -1467,6 +1522,8 @@ function bindAuthSettings(){
 function openSettings(){
   const chOptions = CHANNELS.map(c=>[c.id, c.name]);
   openSheet("<h2>设置</h2>"
+  + "<p class='sub'>顶栏分三区：发现（频道 + 榜单）· 工具（搜索 / 收藏 / 刷新）· 个人（设置与连接状态）。"
+  + "触感音效、背景图等低频项都在下面，功能没丢。</p>"
   + authGroupHtml()
 
   + "<div class='setgroup'><h3>② 外观</h3><p class='gnote'>背景图、暗罩与动效，改完立刻生效。</p>"
@@ -1641,9 +1698,22 @@ $("#btnRefresh").onclick = ()=>{ haptic("switch"); loadChannel(channel, true); }
 $("#btnBoard").onclick = ()=>{ haptic("switch"); openBoard(); };
 $("#btnSearch").onclick = ()=>{ haptic("tap"); openSearch(); };
 $("#btnFav").onclick = ()=>{ haptic("tap"); openFavs(); };
-const soundBtn = $("#btnSound");
-function paintSound(){ soundBtn.textContent = soundOn?"🔊":"🔇"; soundBtn.classList.toggle("off", !soundOn); }
-soundBtn.onclick = ()=>{ soundOn = !soundOn; save("gcf-sound", soundOn); paintSound(); if (soundOn) haptic("tap"); toast(soundOn?"触感音效开":"触感音效关"); };
+/* 个人区入口：头像 + 连接状态（未连接显示齿轮与「未连接」，点进设置可连接 GitHub）。
+   触感音效开关在设置「④ 播放与触感」，背景图在设置「② 外观」，顶栏不再单放。 */
+function paintAuthEntry(){
+  const av = $("#authAvatar"), st = $("#authStatus"), btn = $("#btnSettings");
+  if (!av || !st || !btn) return;
+  if (ghToken && ghUser){
+    av.innerHTML = ghUser.avatar ? "<img src='"+esc(ghUser.avatar)+"' alt=''>" : "⚙";
+    st.textContent = "@" + ghUser.login;
+    btn.title = "设置 · 已连接 GitHub @" + ghUser.login;
+  } else {
+    av.textContent = "⚙";
+    st.textContent = "未连接";
+    btn.title = "设置 · 未连接 GitHub，点开可连接";
+  }
+}
+paintAuthEntry();
 function paintSmooth(){ document.body.classList.toggle("smooth", smooth); }
 $("#btnSettings").onclick = ()=>{ haptic("tap"); openSettings(); };
 
@@ -1659,7 +1729,7 @@ function applyWallMode(){
   else applyWallpaper(window.DEFAULT_WALLPAPER || "");
 }
 applyWallMode(); paintShade();
-$("#btnWall").onclick = ()=>{ haptic("tap"); wallFile.click(); };
+/* 自选壁纸入口在设置「② 外观」选图按钮（#setWallBtn），顶栏不再单放背景按钮 */
 wallFile.addEventListener("change", ()=>{
   const f = wallFile.files[0]; if (!f) return;
   const img = new Image();
@@ -1690,7 +1760,7 @@ for (let i=0;i<5;i++){
   document.body.appendChild(p);
 }
 
-paintSound(); paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
+paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
 loadChannel(channel, false);
 if (ghToken) setTimeout(()=>syncStarred().catch(()=>{}), 1500);
 resumeDeviceFlow();  /* 恢复被重载打断的设备码登录 */  /* 后台对齐 Star 状态 */
