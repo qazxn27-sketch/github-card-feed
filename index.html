@@ -634,7 +634,7 @@ const smoothBtn = $("#btnSmooth");
 function paintSmooth(){ document.body.classList.toggle("smooth", smooth); smoothBtn.classList.toggle("off", !smooth); }
 smoothBtn.onclick = ()=>{ smooth = !smooth; save("gcf-smooth", smooth); paintSmooth(); haptic("tap"); toast(smooth?"流畅模式开（关模糊保帧率）":"流畅模式关"); };
 
-/* ---------- 壁纸：默认个人壁纸（assets/wallpaper.js，公开前需替换）+ 本地自选覆盖 ---------- */
+/* ---------- 壁纸：默认壁纸（assets/wallpaper.js，版权归原作者、个人学习使用）+ 本地自选覆盖 ---------- */
 const wallFile = $("#wallFile");
 function applyWallpaper(dataUrl){
   if (dataUrl){ document.body.style.backgroundImage = "url("+dataUrl+")"; document.body.classList.add("has-wallpaper"); }
