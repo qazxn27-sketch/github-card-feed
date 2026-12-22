@@ -592,18 +592,21 @@ function starPath(r){
    持久化到本机（device_code 短时有效、只存本机、成功/取消/过期即删），
    页面重载后自动续轮询；轮询网络失败不终止流程，状态全程可见可重试。 */
 async function githubLoginPost(path, data){
+  /* 必须 form-urlencoded：GitHub 换 token 端点（/login/oauth/access_token）只解析表单，
+     JSON body 里的 client_id 它看不见，会报 incorrect_client_credentials
+     （申请 device code 的端点能解析 JSON，所以能发码、卡在换 token——真机已踩）。
+     只传调用方给的字段，绝不传 client_secret（Device Flow 不需要）。 */
   const url = "https://github.com" + path;
+  const form = new URLSearchParams(data).toString();
+  const headers = {Accept:"application/json", "Content-Type":"application/x-www-form-urlencoded"};
   const native = window.Capacitor?.Plugins?.CapacitorHttp;
   if (native?.request){
-    const res = await native.request({url, method:"POST", responseType:"json",
-      headers:{Accept:"application/json", "Content-Type":"application/json"}, data});
+    const res = await native.request({url, method:"POST", responseType:"json", headers, data:form});
     let body = res.data;
     if (typeof body === "string"){ try{ body = JSON.parse(body); }catch(e){ body = {}; } }
     return {status:res.status, body:body||{}};
   }
-  const r = await fetch(url, {method:"POST",
-    headers:{Accept:"application/json", "Content-Type":"application/json"},
-    body:JSON.stringify(data)});
+  const r = await fetch(url, {method:"POST", headers, body:form});
   let body = {}; try{ body = await r.json(); }catch(e){}
   return {status:r.status, body};
 }
@@ -685,7 +688,8 @@ async function pollDeviceFlow(){
     /* expired_token / access_denied 等终止错误：常驻显示原因 + 可重试 */
     if (deviceFlow === flow) deviceFlow = null;
     persistDeviceFlow();
-    deviceError = p.error === "expired_token" ? "设备码过期了，重新点一次登录"
+    deviceError = p.error === "incorrect_client_credentials" ? "GitHub 没认出应用凭据，重新点一次登录；反复出现请去仓库反馈"
+      : p.error === "expired_token" ? "设备码过期了，重新点一次登录"
       : p.error === "access_denied" ? "你在 GitHub 取消了授权，想连再点一次"
       : (p.error_description || p.error || "登录失败，重新点一次试试");
     toast(deviceError);
