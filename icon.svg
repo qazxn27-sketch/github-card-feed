@@ -1,15 +1,91 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- B 夜樱星图：深紫夜空 + 星点 + 飘落花瓣 + 白粉卡片 + 粉樱花 + 玫红爱心 -->
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffd6e4"/>
-      <stop offset=".55" stop-color="#ff8fab"/>
-      <stop offset="1" stop-color="#c9184a"/>
+    <radialGradient id="night" cx="0.5" cy="0.42" r="0.78">
+      <stop offset="0" stop-color="#341a4a"/>
+      <stop offset="0.55" stop-color="#22102f"/>
+      <stop offset="1" stop-color="#150721"/>
+    </radialGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#37194e"/>
+      <stop offset="1" stop-color="#25102f"/>
     </linearGradient>
+    <path id="petal" d="M-5,-28 C-2,-24 2,-24 5,-28 C14,-24 20,-12 18,2 C15,17 7,27 0,34 C-7,27 -15,17 -18,2 C-21,-14 -14,-24 -5,-28 Z" fill="#d87ba0"/>
+    <path id="heart" d="M0,27 C-20,9 -31,-4 -31,-17 C-31,-29 -22,-37 -11,-37 C-5,-37 -2,-33 0,-29 C2,-33 5,-37 11,-37 C22,-37 31,-29 31,-17 C31,-4 20,9 0,27 Z" fill="#d81b4e"/>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <rect x="146" y="96" width="220" height="320" rx="36" fill="rgba(255,255,255,.82)"/>
-  <rect x="146" y="96" width="220" height="128" rx="36" fill="rgba(255,255,255,.55)"/>
-  <path d="M256 352c-34-26-52-44-52-66 0-16 12-28 27-28 10 0 20 6 25 14 5-8 15-14 25-14 15 0 27 12 27 28 0 22-18 40-52 66z" fill="#c9184a"/>
-  <circle cx="392" cy="118" r="17" fill="rgba(255,255,255,.85)"/>
-  <circle cx="112" cy="398" r="13" fill="rgba(255,255,255,.7)"/>
+  <rect width="512" height="512" fill="url(#night)"/>
+  <g>
+    <circle cx="60.24" cy="334.73" r="2.6" fill="#ffffff" opacity="0.95"/>
+    <circle cx="125.76" cy="59.16" r="1.7" fill="#ffffff" opacity="0.85"/>
+    <circle cx="402.26" cy="125.38" r="2.1" fill="#ffffff" opacity="0.35"/>
+    <circle cx="244.47" cy="435.7" r="2.6" fill="#ffffff" opacity="0.65"/>
+    <circle cx="287.83" cy="15.91" r="1.7" fill="#ffffff" opacity="0.95"/>
+    <circle cx="67.08" cy="71.98" r="1.7" fill="#ffffff" opacity="0.95"/>
+    <circle cx="489.26" cy="241.79" r="2.1" fill="#ffffff" opacity="0.85"/>
+    <circle cx="477.39" cy="111.05" r="3.2" fill="#ffffff" opacity="0.95"/>
+    <circle cx="281.31" cy="47.09" r="2.1" fill="#ffffff" opacity="0.35"/>
+    <circle cx="37.58" cy="456.57" r="4.0" fill="#ffffff" opacity="0.95"/>
+    <circle cx="491.67" cy="303.85" r="3.2" fill="#ffffff" opacity="0.35"/>
+    <circle cx="362.98" cy="33.34" r="4.0" fill="#ffffff" opacity="0.35"/>
+    <circle cx="487.61" cy="417.88" r="2.6" fill="#ffffff" opacity="0.5"/>
+    <circle cx="101.91" cy="79.06" r="2.1" fill="#ffffff" opacity="0.85"/>
+    <circle cx="423.93" cy="57.35" r="2.6" fill="#ffffff" opacity="0.65"/>
+    <circle cx="445.97" cy="242.61" r="3.2" fill="#ffffff" opacity="0.65"/>
+    <circle cx="347.71" cy="446.59" r="3.2" fill="#ffffff" opacity="0.85"/>
+    <circle cx="409.06" cy="210.81" r="2.1" fill="#ffffff" opacity="0.65"/>
+    <circle cx="75.2" cy="392.17" r="1.7" fill="#ffffff" opacity="0.65"/>
+    <circle cx="48.48" cy="367.96" r="1.7" fill="#ffffff" opacity="0.35"/>
+    <circle cx="489.59" cy="337.37" r="2.1" fill="#ffffff" opacity="0.5"/>
+    <circle cx="104.69" cy="174.34" r="2.1" fill="#ffffff" opacity="0.95"/>
+    <circle cx="454.15" cy="81.64" r="4.0" fill="#ffffff" opacity="0.65"/>
+    <circle cx="416.47" cy="360.19" r="1.7" fill="#ffffff" opacity="0.35"/>
+    <circle cx="103.55" cy="249.92" r="1.7" fill="#ffffff" opacity="0.5"/>
+    <circle cx="434.24" cy="330.99" r="4.0" fill="#ffffff" opacity="0.35"/>
+    <circle cx="392.32" cy="336.99" r="3.2" fill="#ffffff" opacity="0.95"/>
+    <circle cx="157.6" cy="69.78" r="2.1" fill="#ffffff" opacity="0.5"/>
+    <circle cx="481.05" cy="196.55" r="4.0" fill="#ffffff" opacity="0.35"/>
+    <circle cx="414.8" cy="269.14" r="3.2" fill="#ffffff" opacity="0.85"/>
+    <circle cx="246.54" cy="495.8" r="4.0" fill="#ffffff" opacity="0.35"/>
+    <circle cx="81.72" cy="153.71" r="3.2" fill="#ffffff" opacity="0.85"/>
+    <circle cx="214.7" cy="445.33" r="3.2" fill="#ffffff" opacity="0.85"/>
+    <circle cx="405.76" cy="425.48" r="2.1" fill="#ffffff" opacity="0.85"/>
+    <circle cx="314.37" cy="464.94" r="2.6" fill="#ffffff" opacity="0.85"/>
+    <circle cx="223.74" cy="31.96" r="2.6" fill="#ffffff" opacity="0.85"/>
+    <circle cx="26.59" cy="188.69" r="2.1" fill="#ffffff" opacity="0.5"/>
+    <circle cx="492.02" cy="272.13" r="4.0" fill="#ffffff" opacity="0.65"/>
+    <circle cx="391.04" cy="287.27" r="2.6" fill="#ffffff" opacity="0.35"/>
+    <circle cx="416.69" cy="307.06" r="3.2" fill="#ffffff" opacity="0.35"/>
+    <circle cx="63.91" cy="180.43" r="1.7" fill="#ffffff" opacity="0.65"/>
+    <circle cx="450.85" cy="143.58" r="2.1" fill="#ffffff" opacity="0.95"/>
+    <circle cx="402.2" cy="73.08" r="2.6" fill="#ffffff" opacity="0.35"/>
+    <circle cx="53.7" cy="130.61" r="2.1" fill="#ffffff" opacity="0.85"/>
+    <circle cx="275.37" cy="476.44" r="2.1" fill="#ffffff" opacity="0.5"/>
+    <circle cx="21.72" cy="311.62" r="3.2" fill="#ffffff" opacity="0.95"/>
+    <circle cx="113.1" cy="322.09" r="2.1" fill="#ffffff" opacity="0.65"/>
+    <circle cx="414.47" cy="151.71" r="4.0" fill="#ffffff" opacity="0.5"/>
+    <circle cx="122.31" cy="441.74" r="1.7" fill="#ffffff" opacity="0.35"/>
+    <circle cx="400.45" cy="184.37" r="2.1" fill="#ffffff" opacity="0.95"/>
+    <circle cx="20.59" cy="113.93" r="2.6" fill="#ffffff" opacity="0.65"/>
+    <circle cx="113.63" cy="374.64" r="3.2" fill="#ffffff" opacity="0.5"/>
+  </g>
+  <use href="#petal" transform="translate(88 112) rotate(-32) scale(1.05)"/>
+  <use href="#petal" transform="translate(432 158) rotate(28) scale(0.78)"/>
+  <use href="#petal" transform="translate(94 428) rotate(24) scale(0.85)"/>
+  <use href="#petal" transform="translate(416 404) rotate(-18) scale(1.0)"/>
+  <!-- 卡片投影与卡片 -->
+  <rect x="138" y="106" width="236" height="324" rx="44" fill="#0d0416" opacity="0.45"/>
+  <rect x="138" y="94" width="236" height="324" rx="44" fill="#f5e9f0"/>
+  <!-- 深紫封面区 + 粉色五瓣樱花黄芯 -->
+  <rect x="172" y="128" width="168" height="132" rx="28" fill="url(#cover)"/>
+    <ellipse cx="256" cy="160" rx="28" ry="34" fill="#f38fb6" transform="rotate(0 256 160)"/>
+    <ellipse cx="288.34" cy="183.49" rx="28" ry="34" fill="#f38fb6" transform="rotate(72 288.34 183.49)"/>
+    <ellipse cx="275.98" cy="221.51" rx="28" ry="34" fill="#f38fb6" transform="rotate(144 275.98 221.51)"/>
+    <ellipse cx="236.02" cy="221.51" rx="28" ry="34" fill="#f38fb6" transform="rotate(216 236.02 221.51)"/>
+    <ellipse cx="223.66" cy="183.49" rx="28" ry="34" fill="#f38fb6" transform="rotate(288 223.66 183.49)"/>
+  <circle cx="256" cy="194" r="14" fill="#ffd76e"/>
+  <!-- 紫灰文字线 -->
+  <rect x="196" y="284" width="120" height="17" rx="8.5" fill="#b294ad"/>
+  <rect x="196" y="318" width="88" height="17" rx="8.5" fill="#b294ad"/>
+  <!-- 玫红爱心 -->
+  <use href="#heart" transform="translate(256 379)"/>
 </svg>

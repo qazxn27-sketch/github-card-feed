@@ -31,9 +31,9 @@ button:active{transform:scale(.94)}
 #app{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column;padding-top:var(--safe-top)}
 /* 顶栏两行：频道独占一行，图标第二行，互不重合 */
 header{flex:0 0 auto;padding:8px calc(10px + var(--safe-right)) 6px calc(10px + var(--safe-left));max-width:640px;width:100%;margin:0 auto}
-.channels{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.channels{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
 .channels button{
-  position:relative;padding:8px 0;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);
+  position:relative;padding:8px 0;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);
   background:var(--glass);border:1px solid var(--line);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .18s,color .18s;white-space:nowrap;
@@ -90,6 +90,8 @@ header{flex:0 0 auto;padding:8px calc(10px + var(--safe-right)) 6px calc(10px + 
 .btn-ghost{background:rgba(255,255,255,.7);border:1px solid var(--line)}
 .empty{margin:auto;text-align:center;padding:30px;color:var(--muted);font-weight:600;line-height:1.7}
 .empty button{margin-top:14px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;font-weight:800}
+.empty .ghostbtn{background:rgba(255,255,255,.78);color:var(--rose);margin-left:8px}
+.seedbadge{background:linear-gradient(135deg,#b388ff,var(--rose))}
 /* 花瓣 */
 .petal{position:fixed;top:-24px;z-index:3;pointer-events:none;width:14px;height:11px;border-radius:80% 0 80% 0;background:rgba(255,143,171,.75);animation:fall linear infinite}
 @keyframes fall{to{transform:translate3d(-46px,110dvh,0) rotate(560deg)}}
@@ -162,7 +164,7 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
   .toolbar{gap:5px}
   .tool{min-width:38px;height:34px;padding:0 8px;font-size:12.5px}
   #count{min-width:38px;font-size:11.5px}
-  .channels{gap:4px}.channels button{font-size:12px;padding:7px 0}
+  .channels{gap:4px}.channels button{font-size:11.5px;padding:7px 0}
   .slide{padding-left:calc(10px + var(--safe-left));padding-right:calc(10px + var(--safe-right))}
   .body{padding:14px 15px}
 }
@@ -173,7 +175,7 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
   .name{font-size:calc(19px*var(--font-scale))}.desc{font-size:calc(14px*var(--font-scale));-webkit-line-clamp:3}
 }
 @media (max-width:340px){
-  .channels button{font-size:10.5px}
+  .channels button{font-size:10px}
   .tool{min-width:32px;height:32px;font-size:12px}
   .toolbar{gap:4px}
   .name{font-size:calc(17px*var(--font-scale))}
@@ -209,6 +211,7 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <div id="toast" role="status"></div>
 
 <script src="assets/wallpaper.js"></script>
+<script src="assets/seed.js"></script>
 <script>
 "use strict";
 /* GitHub 项目卡片流 · 独立版：直连 GitHub 公开 API（未登录限流：搜索 10/min、核心 60/h） */
@@ -216,6 +219,7 @@ const API = "https://api.github.com";
 const CHANNELS = [
   { id:"rec",   name:"推荐", q:"stars:>30000" },
   { id:"daily", name:"新发", q:null }, /* 每日新发：query 按日期动态生成，见 dailyQuery() */
+  { id:"pick",  name:"精选", q:null }, /* 精选合集：内置精选 + 按日轮换合集查询，见 pickCollectionToday() */
   { id:"ai",    name:"AI",   q:"topic:ai stars:>500" },
   { id:"eff",   name:"效率", q:"topic:productivity stars:>200" },
   { id:"design",name:"设计", q:"topic:design stars:>200" },
@@ -223,7 +227,7 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
@@ -289,17 +293,77 @@ function haptic(tier){
   }catch(e){}
 }
 
-/* ---------- GitHub API（请求合并） ---------- */
+/* ---------- GitHub API：统一封装 ----------
+   超时 8s；网络错误 / 超时 / 5xx 自动重试（最多 2 次，退避等待）；
+   限流 403/429 不盲目重试，读 Retry-After / X-RateLimit-Reset 给出等待提示，
+   并按搜索 / 核心两类接口分别记冷却，冷却期内直接友好提示、不再打接口；
+   相同请求合并去重（inflight）。 */
 const inflight = new Map();
+const rateCooldown = { search:0, core:0 };   /* 各类接口限流冷却截止时间戳 */
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+function rateBucket(path){ return path.startsWith("/search/") ? "search" : "core"; }
+function rateWaitText(until){
+  const m = Math.ceil(Math.max(0, until-Date.now())/60000);
+  return m<=1 ? "约 1 分钟" : "约 "+m+" 分钟";
+}
+function rateError(until){
+  const e = new Error("GitHub 刷得太勤啦，"+rateWaitText(until)+"后再试，先刷已有的内容 🌸");
+  e.rateLimited = true; e.retryAt = until;
+  return e;
+}
+function parseRateReset(r){
+  const ra = r.headers.get("Retry-After");
+  if (ra){
+    const sec = Number(ra);
+    if (Number.isFinite(sec) && sec>0) return Date.now()+sec*1000;
+    const t = Date.parse(ra);
+    if (Number.isFinite(t) && t>Date.now()) return t;
+  }
+  const reset = Number(r.headers.get("X-RateLimit-Reset"));
+  if (Number.isFinite(reset) && reset>0) return reset*1000;
+  return 0;
+}
+async function ghOnce(path){
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(), 8000);
+  let r;
+  try{
+    r = await fetch(API+path, {headers:{Accept:"application/vnd.github+json"}, signal:ctl.signal});
+  }catch(e){
+    const err = new Error(e && e.name==="AbortError"
+      ? "网络有点慢，请求超时了，先刷已有的内容"
+      : "网络好像断了，先刷已有的内容，恢复后点刷新");
+    err.retryable = true;
+    throw err;
+  }finally{ clearTimeout(timer); }
+  if (r.status===403 || r.status===429){
+    let until = parseRateReset(r);
+    if (!until || until<=Date.now()) until = Date.now()+60000;
+    until = Math.min(until, Date.now()+65*60000);
+    rateCooldown[rateBucket(path)] = until;
+    throw rateError(until);
+  }
+  if (!r.ok){
+    const err = new Error("GitHub 接口暂时开小差（"+r.status+"），稍后再试");
+    err.retryable = r.status>=500;
+    throw err;
+  }
+  return r.json();
+}
+async function ghRetry(path){
+  const bucket = rateBucket(path);
+  if (Date.now() < rateCooldown[bucket]) throw rateError(rateCooldown[bucket]);
+  for (let attempt=0; ; attempt++){
+    try{ return await ghOnce(path); }
+    catch(e){
+      if (e.rateLimited || !e.retryable || attempt>=2) throw e;
+      await sleep(600*Math.pow(2, attempt) + Math.random()*300);  /* 退避：约 0.6s / 1.2s */
+    }
+  }
+}
 function gh(path){
   if (inflight.has(path)) return inflight.get(path);
-  const p = fetch(API+path, {headers:{Accept:"application/vnd.github+json"}})
-    .then(async r => {
-      if (r.status===403 || r.status===429) throw new Error("GitHub 未登录限流了，稍等一会儿再刷");
-      if (!r.ok) throw new Error("GitHub 接口返回 "+r.status);
-      return r.json();
-    })
-    .finally(()=>inflight.delete(path));
+  const p = ghRetry(path).finally(()=>inflight.delete(path));
   inflight.set(path, p);
   return p;
 }
@@ -313,6 +377,27 @@ function norm(r){
     lang:r.language||"", topics:(r.topics||[]).slice(0,4), url:r.html_url, created:r.created_at,
     archived:!!r.archived, fork:!!r.fork };
 }
+/* ---------- 内置精选（种子数据）：首屏 / 离线 / 限流先刷，真实数据到后替换 ---------- */
+function seedItems(){
+  return (window.SEED_REPOS||[]).map(x=>{
+    const parts = String(x.full||"").split("/");
+    const owner = parts[0]||"", name = parts[1]||x.full||"";
+    return { id:"seed-"+x.full, full:x.full, name, owner,
+      avatar:"https://github.com/"+owner+".png",
+      desc:x.desc||"", zh:x.zh||"", stars:x.stars||0, forks:x.forks||0,
+      lang:x.lang||"", topics:(x.topics||[]).slice(0,4),
+      url:"https://github.com/"+x.full, created:null,
+      archived:false, fork:false, seed:true, collection:x.cat||"内置精选" };
+  });
+}
+const SEED_FOR_CHANNEL = { ai:["AI应用"], eff:["效率神器"], design:["设计美学"],
+  dev:["开发利器","新手友好"], learn:["学习资源","新手友好"] };
+function seedForChannel(id){
+  const all = seedItems(), cats = SEED_FOR_CHANNEL[id];
+  const sub = cats ? all.filter(r=>cats.includes(r.collection)) : all;
+  return sub.length>=4 ? sub : all;
+}
+
 /* ---------- 中文翻译：英文先上屏，中文后补，失败降级保留英文 ----------
    免费分层（任一成功即用）：① 浏览器内置 Translator API（设备端，视浏览器支持）
    ② MyMemory 免费接口（匿名额度按 IP 计，超额返回警告文本，视为失败）
@@ -423,26 +508,41 @@ function pumpTrQueue(){
   }
 }
 /* 把 root 内 [data-en] 元素英文先显示、中文译好后替换；data-orig=1 时附英文原文折叠 */
+function addOrigDetails(el, en){
+  if (el.dataset.orig!=="1" || el.nextElementSibling?.classList.contains("orig-el")) return;
+  const d = document.createElement("details");
+  d.className = "orig orig-el";
+  d.innerHTML = "<summary>英文原文</summary>"+esc(en);
+  el.after(d);
+}
 function hydrateTranslations(root){
   if (!translateOn || !root) return;
   root.querySelectorAll("[data-en]").forEach(el=>{
     const en = el.dataset.en;
+    if (el.dataset.zh){           /* 内置精选自带中文一句话，直接显示 */
+      el.textContent = el.dataset.zh; el.title = en||""; el.dataset.trDone = "1";
+      if (en) addOrigDetails(el, en);
+      return;
+    }
     if (!en || el.dataset.trDone) return;
+    const applyFallback = ()=>{   /* 翻译全失败 / 离线：模板中文解读兜底，英文原文折叠对照 */
+      const fb = el.dataset.fallback;
+      if (!fb || !translateOn || !el.isConnected) return;
+      el.textContent = fb; el.title = en; el.dataset.trDone = "1";
+      addOrigDetails(el, en);
+    };
+    if (!navigator.onLine){ applyFallback(); return; }
     translateText(en).then(zh=>{
-      if (!zh || !translateOn || !el.isConnected) return;
+      if (!translateOn || !el.isConnected) return;
+      if (!zh){ applyFallback(); return; }
       el.textContent = zh; el.title = en; el.dataset.trDone = "1";
-      if (el.dataset.orig==="1" && !el.nextElementSibling?.classList.contains("orig-el")){
-        const d = document.createElement("details");
-        d.className = "orig orig-el";
-        d.innerHTML = "<summary>英文原文</summary>"+esc(en);
-        el.after(d);
-      }
+      addOrigDetails(el, en);
     });
   });
 }
 function restoreEnglish(){
   document.querySelectorAll("[data-en]").forEach(el=>{
-    el.textContent = el.dataset.en; delete el.dataset.trDone;
+    el.textContent = el.dataset.en; el.title = ""; delete el.dataset.trDone;
   });
   document.querySelectorAll(".orig-el").forEach(el=>el.remove());
 }
@@ -470,7 +570,7 @@ function applyContentPrefs(items, id){
     if (f.length>=5) out = f;   /* 过滤后太少则保留原池，避免空频道 */
   }
   if (langPref!=="any"){
-    const zhScore = r=>isMostlyChinese(r.desc||"")?1:0;
+    const zhScore = r=>(r.zh || isMostlyChinese(r.desc||""))?1:0;
     out = out.slice().sort((a,b)=> langPref==="zh" ? zhScore(b)-zhScore(a) : zhScore(a)-zhScore(b));
   }
   return out;
@@ -492,30 +592,97 @@ function pickBatch(pool, id, rotate){
   save(seenKey(id), [...seen].slice(-400));
   return batch;
 }
-async function loadChannel(id, rotate){
+/* 精选合集：内置精选打底 + 按日轮换一个合集合并新鲜项目 */
+const PICK_COLLECTIONS = [
+  { label:"中文项目", q:"topic:chinese stars:>1000" },
+  { label:"新手友好", q:"good-first-issues:>20 stars:>5000" },
+  { label:"AI 应用",  q:"topic:llm stars:>10000" },
+];
+function pickCollectionToday(){
+  const d = new Date();
+  const day = Math.floor((d - new Date(d.getFullYear(),0,0))/86400e3);
+  return PICK_COLLECTIONS[day % PICK_COLLECTIONS.length];
+}
+function queryFor(id){
+  if (id==="daily") return dailyQuery();
+  if (id==="pick") return pickCollectionToday().q;
+  return CHANNELS.find(c=>c.id===id)?.q;
+}
+async function fetchPool(id){
+  let items = await searchRepos(queryFor(id), POOL);
+  if (id==="pick"){
+    const seed = seedItems(), seedFull = new Set(seed.map(r=>r.full));
+    items = seed.concat(items.filter(r=>!seedFull.has(r.full)));
+  }
+  save(poolKey(id), {ts:Date.now(), date:todayStr(), items});
+  return items;
+}
+function poolFresh(id, cached){
+  return !!(cached?.items?.length && Date.now()-cached.ts < POOL_TTL
+    && (id!=="pick" || cached.date===todayStr()));
+}
+/* 先展示已有的（本地池 / 内置精选），后台拉最新；拉到后若还在首卡且刷的是种子就替换，
+   已经刷下去就不打扰，下一批自动用新数据。手动刷新在池子新鲜时只本地轮换，不打接口。 */
+async function loadChannel(id, rotate, force){
   if (id==="daily"){ save("gcf-daily-seen", todayStr()); paintDailyDot(); }
   const cached = load(poolKey(id), null);
+  let showingLocal = false;
   if (cached?.items?.length){
     cards = pickBatch(applyContentPrefs(cached.items, id), id, rotate);
-    render();
-    if (Date.now()-cached.ts < POOL_TTL && !rotate) return;
+    render(); showingLocal = true;
     if (rotate) toast("已换一批新项目");
+    if (poolFresh(id, cached) && !force) return;
   } else {
-    feedEl.innerHTML = '<div class="slide"><div class="skel"></div></div>';
+    const seed = applyContentPrefs(seedForChannel(id), id);
+    if (seed.length){
+      cards = pickBatch(seed, id, rotate);
+      render(); showingLocal = true;
+      if (rotate) toast("已换一批内置精选");
+    } else {
+      feedEl.innerHTML = '<div class="slide"><div class="skel"></div></div>';
+    }
   }
   try{
-    const ch = CHANNELS.find(c=>c.id===id);
-    const items = await searchRepos(id==="daily" ? dailyQuery() : ch.q, POOL);
-    save(poolKey(id), {ts:Date.now(), items});
+    const items = await fetchPool(id);
     if (channel!==id) return;
-    if (!cached?.items?.length){ cards = pickBatch(applyContentPrefs(items, id), id, false); render(); }
+    const atTop = feedEl.scrollTop < (feedEl.clientHeight||1)*0.5;
+    if (!cards.length || (atTop && cards.some(r=>r.seed))){
+      cards = pickBatch(applyContentPrefs(items, id), id, false);
+      render();
+    }
   }catch(e){
     if (channel!==id) return;
-    if (!cached?.items?.length){
-      feedEl.innerHTML = '<div class="slide"><div class="empty">拉取失败：'+esc(e.message)+'<br><button id="retry">重试</button></div></div>';
-      $("#retry").onclick = ()=>{ haptic("tap"); loadChannel(id, false); };
-    } else toast(e.message+"（先看缓存）");
+    if (showingLocal && cards.length){ toast(e.message); return; }
+    feedEl.innerHTML = '<div class="slide"><div class="empty">🌸<br>'+esc(e.message)
+      + '<br><button id="retry">再试一次</button>'
+      + (id!=="pick" ? '<button id="goPick" class="ghostbtn">先刷精选</button>' : "")
+      + '</div></div>';
+    $("#retry").onclick = ()=>{ haptic("tap"); loadChannel(id, false, true); };
+    const goPick = $("#goPick");
+    if (goPick) goPick.onclick = ()=>{ haptic("switch"); switchChannel("pick"); };
   }
+}
+/* 空闲预取：首屏稳定后，逐个把没新鲜池子的频道悄悄备好（间隔 9s，避开搜索限流；
+   省流量 / 离线 / 切后台时暂停，遇到限流立刻停）。切频道时直接秒开。 */
+let prefetchStarted = false;
+function schedulePrefetch(){
+  if (prefetchStarted) return;
+  prefetchStarted = true;
+  if (navigator.connection?.saveData) return;
+  const run = async ()=>{
+    await sleep(4000);
+    for (const ch of CHANNELS){
+      while (document.hidden || !navigator.onLine) await sleep(15000);
+      if (ch.id===channel) continue;
+      if (poolFresh(ch.id, load(poolKey(ch.id), null))) continue;
+      if (Date.now() < rateCooldown.search) return;
+      try{ await fetchPool(ch.id); }
+      catch(e){ if (e.rateLimited) return; }
+      await sleep(9000);
+    }
+  };
+  if (window.requestIdleCallback) requestIdleCallback(()=>run(), {timeout:8000});
+  else run();
 }
 
 /* ---------- 渲染卡片 ---------- */
@@ -536,19 +703,56 @@ function newBadge(r){
   if (days<0 || days>7) return "";
   return '<span class="newbadge">NEW · '+(days===0?"今天":days+" 天前")+'发布</span>';
 }
+const TOPIC_ZH = { ai:"人工智能", llm:"大语言模型", chatbot:"聊天机器人",
+  "machine-learning":"机器学习", "deep-learning":"深度学习", "stable-diffusion":"AI 绘画",
+  "image-generation":"图像生成", tts:"语音合成", "voice-cloning":"声音克隆", ocr:"文字识别",
+  productivity:"效率工具", automation:"自动化", workflow:"工作流", design:"设计",
+  ui:"界面", components:"组件库", whiteboard:"白板", canvas:"画布", drawing:"绘图",
+  prototyping:"原型设计", "developer-tools":"开发工具", cli:"命令行工具", git:"Git 工具",
+  editor:"编辑器", framework:"框架", frontend:"前端", web:"网页", react:"React", vue:"Vue",
+  education:"学习资源", "learn-to-code":"学编程", tutorial:"教程", roadmap:"学习路线",
+  algorithms:"算法", interview:"面试准备", "computer-science":"计算机基础",
+  "beginner-friendly":"新手友好", "open-source":"开源", awesome:"精选合集", api:"API 接口",
+  "self-hosted":"自部署", photos:"照片管理", backup:"备份", "file-sharing":"文件传输",
+  "file-sync":"文件同步", "password-manager":"密码管理", security:"安全", privacy:"隐私",
+  downloader:"下载工具", video:"视频", desktop:"桌面应用", "cross-platform":"跨平台" };
+function fallbackZh(r){
+  const ts = (r.topics||[]).map(t=>TOPIC_ZH[t]||"").filter(Boolean).slice(0,2);
+  let out = "这是个" + (r.lang ? r.lang+" 写的" : "")
+    + (ts.length ? ts.join("、")+"项目" : "开源项目");
+  if (r.stars) out += "，已有约 "+fmt(r.stars)+" 星";
+  return out + "，点「看详情」了解更多。";
+}
+function descHtml(r){
+  if (r.zh){
+    return '<p class="desc" data-orig="1" data-en="'+esc(r.desc)+'" data-zh="'+esc(r.zh)+'">'
+      + esc(translateOn ? r.zh : (r.desc||r.zh)) + '</p>'
+      + (translateOn && r.desc
+          ? '<details class="orig orig-el"><summary>英文原文</summary>'+esc(r.desc)+'</details>' : "");
+  }
+  if (!r.desc) return '<p class="desc">'+esc(fallbackZh(r))+'</p>';
+  return '<p class="desc" data-orig="1" data-en="'+esc(r.desc)
+    + '" data-fallback="'+esc(fallbackZh(r))+'">'+esc(r.desc)+'</p>';
+}
 function cardHtml(r, i){
   const fav = !!favs[r.full];
   const coverInner = coverAllowed()
-    ? '<img loading="'+(i<2?"eager":"lazy")+'" alt="" src="'+coverUrl(r)+'" onerror="this.onerror=null;this.src=\''+esc(r.avatar)+'\';this.style.objectFit=\'contain\'">'
+    ? '<img loading="'+(i===0?"eager":"lazy")+'" decoding="async" fetchpriority="'+(i===0?"high":"low")
+      + '" alt="" src="'+coverUrl(r)+'" data-fb="'+esc(r.avatar||"")
+      + '" onerror="this.onerror=null;if(this.dataset.fb){this.src=this.dataset.fb;this.style.objectFit=\'contain\'}else{this.remove()}">'
     : '<div class="noimg">'+esc((r.name||"?").slice(0,1).toUpperCase())+'</div>';
+  const badge = r.seed
+    ? '<span class="newbadge seedbadge">内置精选'+(r.collection?" · "+esc(r.collection):"")+'</span>'
+    : newBadge(r);
   return '<article class="slide" data-i="'+i+'"><div class="card">'
-    + '<div class="cover" data-cover="'+i+'">'+newBadge(r)+coverInner
+    + '<div class="cover" data-cover="'+i+'">'+badge+coverInner
     + '<button class="heart'+(fav?" on":"")+'" data-fav="'+i+'" aria-label="收藏">'+(fav?"♥":"♡")+'</button></div>'
     + '<div class="body"><div class="name">'+esc(r.name)+'<small>'+esc(r.full)+'</small></div>'
-    + '<p class="desc" data-orig="1" data-en="'+esc(r.desc)+'">'+esc(r.desc||"（该项目暂无简介）")+'</p>'
-    + '<div class="meta"><span>★ '+fmt(r.stars)+'</span><span>⑂ '+fmt(r.forks)+'</span>'
+    + descHtml(r)
+    + '<div class="meta"><span>★ '+(r.seed?"约 ":"")+fmt(r.stars)+'</span>'
+    + (r.forks?'<span>⑂ '+fmt(r.forks)+'</span>':"")
     + (r.lang?'<span>'+esc(r.lang)+'</span>':"")+'</div>'
-    + (r.topics.length?'<div class="tags">'+r.topics.map(t=>"<span>#"+esc(t)+"</span>").join("")+"</div>":"")
+    + ((r.topics||[]).length?'<div class="tags">'+r.topics.map(t=>"<span>#"+esc(t)+"</span>").join("")+"</div>":"")
     + '<div class="actions"><button class="btn-main" data-detail="'+i+'">看详情 / 下载</button>'
     + '<button class="btn-share" data-share="'+i+'" aria-label="分享">↗</button>'
     + '<button class="btn-ghost" data-open="'+i+'">去 GitHub</button></div>'
@@ -561,7 +765,14 @@ function render(){
     save("gcf-seen-all", [...seenAll].slice(-800));
   }
   feedEl.innerHTML = cards.length ? cards.map(cardHtml).join("")
-    : '<div class="slide"><div class="empty">这个频道暂时没项目，点刷新试试</div></div>';
+    : '<div class="slide"><div class="empty">🌸<br>这个频道暂时没刷到项目<br>可能是屏蔽词挡住了，或网络在打盹<br>'
+      + '<button id="emptyRetry">再试一次</button>'
+      + (channel!=="pick" ? '<button id="emptyPick" class="ghostbtn">先刷精选</button>' : "")
+      + '</div></div>';
+  const emptyRetry = $("#emptyRetry");
+  if (emptyRetry) emptyRetry.onclick = ()=>{ haptic("tap"); loadChannel(channel, false, true); };
+  const emptyPick = $("#emptyPick");
+  if (emptyPick) emptyPick.onclick = ()=>{ haptic("switch"); switchChannel("pick"); };
   feedEl.scrollTop = 0;
   updateProgress();
   hydrateTranslations(feedEl);
@@ -649,8 +860,8 @@ sheet.addEventListener("click", e=>{ if (e.target.closest("[data-close]")) close
 
 async function openDetail(r){
   openSheet("<h2>"+esc(r.full)+"</h2><p class='sub'>★ "+fmt(r.stars)+" · ⑂ "+fmt(r.forks)
-    + (r.lang?" · "+esc(r.lang):"")+"</p><p data-orig='1' data-en='"+esc(r.desc)+"'>"+esc(r.desc||"（暂无简介）")
-    + "</p><p class='tr-note'>翻译由免费接口提供，失败时显示英文。</p>"
+    + (r.lang?" · "+esc(r.lang):"")+"</p>"+descHtml(r)
+    + "<p class='tr-note'>"+(r.seed?"内置精选，星标为约数；联网后显示实时数据。":"翻译由免费接口提供，失败时显示中文解读与英文原文。")+"</p>"
     + "<h3>下载（Release）</h3><div id='dl'><p class='sub'>正在查最新 Release…</p></div>"
     + "<p><a href='"+esc(r.url)+"' target='_blank' rel='noopener'>在 GitHub 打开 →</a>"
     + " · <a href='#' id='shareDetail'>分享这个项目 ↗</a></p>"
@@ -680,7 +891,10 @@ const BOARDS = [
 ];
 function boardRow(r, i, value){
   return "<button class='row' data-board-full='"+esc(r.full)+"'><span class='rank'>"+(i+1)+"</span>"
-    + "<span class='grow'><span class='t'>"+esc(r.full)+"</span><span class='d' data-en='"+esc(r.desc||"")+"'>"+esc(r.desc||"")+"</span></span>"
+    + "<span class='grow'><span class='t'>"+esc(r.full)+"</span>"
+    + (r.zh ? "<span class='d'>"+esc(r.zh)+"</span>"
+            : "<span class='d' data-en='"+esc(r.desc||"")+"'>"+esc(r.desc||"")+"</span>")
+    + "</span>"
     + "<span class='v'>"+value+"</span></button>";
 }
 async function loadBoard(id){
@@ -899,7 +1113,8 @@ function openSettings(){
   + "href='https://github.com/qazxn27-sketch/github-card-feed/issues'>"
   + "<span class='lab'>意见反馈<small>去仓库开 Issue</small></span><span class='pill'>前往</span></a>"
   + "<p class='tr-note'>默认壁纸图片版权归原作者所有，仅供个人学习使用，如有侵权请联系删除。"
-  + "项目数据来自 GitHub 公开 API，未登录限流：搜索 10 次/分钟、核心 60 次/小时。</p>"
+  + "项目数据来自 GitHub 公开 API，未登录限流：搜索 10 次/分钟、核心 60 次/小时。"
+  + "内置精选为知名项目约数数据，离线也能刷，联网后自动更新为实时数据。</p>"
   + "</div>");
   bindSettings();
 }
@@ -986,11 +1201,14 @@ function paintDailyDot(){
 /* ---------- 顶栏 ---------- */
 const chEl = $("#channels");
 chEl.innerHTML = CHANNELS.map(c=>"<button data-ch='"+c.id+"' class='"+(c.id===channel?"on":"")+"'>"+c.name+"</button>").join("");
+function switchChannel(id){
+  channel = id; lastIdx = 0;
+  chEl.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x.dataset.ch===id));
+  loadChannel(id, false);
+}
 chEl.addEventListener("click", e=>{
   const b = e.target.closest("[data-ch]"); if (!b || b.dataset.ch===channel) return;
-  haptic("switch"); channel = b.dataset.ch; lastIdx = 0;
-  chEl.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
-  loadChannel(channel, false);
+  haptic("switch"); switchChannel(b.dataset.ch);
 });
 $("#btnRefresh").onclick = ()=>{ haptic("switch"); loadChannel(channel, true); };
 $("#btnBoard").onclick = ()=>{ haptic("switch"); openBoard(); };
@@ -1047,6 +1265,7 @@ for (let i=0;i<5;i++){
 
 paintSound(); paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
 loadChannel(channel, false);
+schedulePrefetch();
 if (dailyRemind && load("gcf-last-open","") !== todayStr()){
   save("gcf-last-open", todayStr());
   setTimeout(()=>toast("今日新项目已更新，去「新发」频道刷刷"), 900);
@@ -1054,7 +1273,7 @@ if (dailyRemind && load("gcf-last-open","") !== todayStr()){
 setInterval(()=>{
   if (!autoRefreshH || document.hidden) return;
   const cached = load(poolKey(channel), null);
-  if (!cached || Date.now()-cached.ts > autoRefreshH*3600e3) loadChannel(channel, false);
+  if (!cached || Date.now()-cached.ts > autoRefreshH*3600e3) loadChannel(channel, false, true);
 }, 5*60e3);
 // App 壳内资源已离线打包，跳过 SW 避免缓存旧版；网页版照常注册
 const isNativeApp = !!(window.Capacitor?.isNativePlatform?.());
