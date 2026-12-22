@@ -127,6 +127,60 @@ header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px +
 .empty button{margin-top:14px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;font-weight:800}
 .empty .ghostbtn{background:rgba(255,255,255,.78);color:var(--rose);margin-left:8px}
 .seedbadge{background:linear-gradient(135deg,#b388ff,var(--rose))}
+/* 开屏动画（v1.4.0 方案 B 卡片飞入探头）：粉底三张毛玻璃卡 stagger 飞入，
+   曦瑶从主卡后探头；约 1.5s 自动淡出，轻触跳过；设置「② 外观」可关，冷启动只播一次 */
+#splash{
+  position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+  background:
+    radial-gradient(90% 55% at 15% 0%,rgba(255,255,255,.9),transparent 60%),
+    radial-gradient(80% 60% at 95% 18%,rgba(255,143,171,.55),transparent 65%),
+    linear-gradient(165deg,#fff0f5 0%,#ffd6e4 38%,#ffb3c9 72%,#ff8fab 100%);
+  transition:opacity .32s ease;
+}
+#splash.bye{opacity:0;pointer-events:none}
+.sp-stage{position:relative;width:280px;height:300px;flex:0 0 auto}
+.sp-card{
+  position:absolute;border-radius:26px;border:1px solid var(--line);
+  background:var(--glass);box-shadow:var(--shadow);
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
+  opacity:0;animation:sp-fly .62s cubic-bezier(.22,1.36,.36,1) forwards;
+}
+.sp-c1{width:150px;height:205px;left:2px;top:52px;transform:rotate(-11deg);animation-delay:.02s}
+.sp-c2{width:150px;height:205px;right:2px;top:52px;transform:rotate(11deg);animation-delay:.14s}
+.sp-main{
+  width:190px;height:252px;left:50%;top:34px;margin-left:-95px;z-index:2;
+  background:linear-gradient(170deg,rgba(255,250,251,.92),rgba(255,240,245,.84));
+  animation-delay:.26s;padding:18px 16px;
+}
+@keyframes sp-fly{
+  from{opacity:0;translate:0 74px;scale:.9}
+  to{opacity:1;translate:0 0;scale:1}
+}
+.sp-main .sp-cover{height:86px;border-radius:16px;background:linear-gradient(135deg,#ffd6e4,#ff8fab);
+  display:grid;place-items:center;font-size:34px}
+.sp-main .sp-line{height:11px;border-radius:99px;background:rgba(201,24,74,.28);margin-top:14px}
+.sp-main .sp-line.short{width:58%}
+.sp-main .sp-chips{display:flex;gap:6px;margin-top:14px}
+.sp-main .sp-chips i{font-style:normal;font-size:11px;font-weight:800;color:var(--rose);
+  background:rgba(255,179,201,.5);padding:4px 9px;border-radius:999px}
+#spImg{
+  position:absolute;z-index:1;width:158px;height:auto;right:-6px;top:-58px;
+  opacity:0;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(160,40,85,.35));
+  animation:sp-peek .55s cubic-bezier(.34,1.56,.64,1) .58s forwards;
+}
+@keyframes sp-peek{
+  from{opacity:0;transform:translateY(46px) rotate(7deg)}
+  to{opacity:1;transform:translateY(0) rotate(3deg)}
+}
+.sp-title{margin:26px 0 0;font-size:31px;font-weight:900;letter-spacing:.5px;color:var(--ink);
+  opacity:0;animation:sp-up .5s ease .52s forwards;text-align:center}
+.sp-sub{margin:7px 0 0;font-size:14.5px;font-weight:700;color:var(--rose);
+  opacity:0;animation:sp-up .5s ease .64s forwards;text-align:center}
+.sp-skip{margin:30px 0 0;font-size:12px;color:var(--muted);font-weight:600;
+  opacity:0;animation:sp-up .5s ease .9s forwards}
+@keyframes sp-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+body.smooth .sp-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
 /* 花瓣 */
 .petal{position:fixed;top:-24px;z-index:3;pointer-events:none;width:14px;height:11px;border-radius:80% 0 80% 0;background:rgba(255,143,171,.75);animation:fall linear infinite}
 @keyframes fall{to{transform:translate3d(-46px,110dvh,0) rotate(560deg)}}
@@ -278,6 +332,22 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <div class="sheet" id="sheet"><div class="mask" data-close></div><section class="panel" id="panel"></section></div>
 <input type="file" id="wallFile" accept="image/*" hidden>
 <div id="toast" role="status"></div>
+<div id="splash" role="img" aria-label="Sakura GitSwipe · GitHub卡片流">
+  <div class="sp-stage">
+    <div class="sp-card sp-c1"></div>
+    <div class="sp-card sp-c2"></div>
+    <img id="spImg" alt="">
+    <div class="sp-card sp-main">
+      <div class="sp-cover">🌸</div>
+      <div class="sp-line"></div><div class="sp-line short"></div>
+      <div class="sp-chips"><i>★ Star</i><i>♥ 收藏</i></div>
+    </div>
+  </div>
+  <h1 class="sp-title">Sakura GitSwipe</h1>
+  <p class="sp-sub">GitHub卡片流 · 像刷短视频一样刷 GitHub 项目</p>
+  <p class="sp-skip">轻触跳过</p>
+</div>
+<script>try{if(localStorage.getItem("gcf-splash")==="false"||sessionStorage.getItem("gcf-splash-shown"))document.getElementById("splash").style.display="none"}catch(e){}</script>
 
 <script src="assets/wallpaper.js"></script>
 <script src="assets/seed.js"></script>
@@ -316,6 +386,7 @@ let starredSet = new Set(load("gcf-starred", [])); /* 已同步的 Star 项目 f
 /* 设置（全部持久化本机；旧键 gcf-sound/gcf-smooth/gcf-translate/gcf-wallpaper 保持兼容） */
 let vibrateOn = load("gcf-vibrate", true);
 let petalsOn = load("gcf-petals", true);
+let splashOn = load("gcf-splash", true);   /* 开屏动画（冷启动） */
 let shade = load("gcf-shade", 30);                 /* 背景暗罩 0-60 */
 let wallMode = load("gcf-wallmode", "default");    /* default | custom | none */
 let defChannel = load("gcf-defch", "rec");
@@ -1293,6 +1364,9 @@ panel.addEventListener("click", e=>{
     } else if (key==="petals"){
       petalsOn = !petalsOn; save("gcf-petals", petalsOn); paintPetals();
       toast(petalsOn?"花瓣动画开":"花瓣动画关");
+    } else if (key==="splash"){
+      splashOn = !splashOn; save("gcf-splash", splashOn);
+      toast(splashOn?"开屏动画开（下次冷启动见）":"开屏动画关");
     } else if (key==="hideseen"){
       hideSeen = !hideSeen; save("gcf-hideseen", hideSeen);
       toast(hideSeen?"隐藏已看开（刷新优先没刷过的）":"隐藏已看关");
@@ -1536,6 +1610,7 @@ function openSettings(){
   + segRow("字体大小","卡片标题与简介字号",
       segHtml("font",[["small","小"],["std","标准"],["large","大"]],fontSize))
   + switchRow("petals","花瓣动画","飘落的花瓣装饰",petalsOn)
+  + switchRow("splash","开屏动画","冷启动时曦瑶探头打招呼，轻触可跳过；热启动不重复",splashOn)
   + switchRow("smooth","流畅模式","关毛玻璃模糊保帧率，低端机推荐",smooth)
   + "</div>"
 
@@ -1762,6 +1837,27 @@ for (let i=0;i<5;i++){
 
 paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
 loadChannel(channel, false);
+/* 开屏：冷启动播一次（sessionStorage 标记，热启动/返回/重载不重复），
+   曦瑶图懒加载不阻塞首屏数据；约 1.5s 自动淡出，轻触立即跳过 */
+(function splash(){
+  const el = $("#splash"); if (!el) return;
+  let shown = false;
+  try{ shown = !!sessionStorage.getItem("gcf-splash-shown"); }catch(e){}
+  if (!splashOn || shown || matchMedia("(prefers-reduced-motion: reduce)").matches){ el.remove(); return; }
+  try{ sessionStorage.setItem("gcf-splash-shown", "1"); }catch(e){}
+  const sc = document.createElement("script");
+  sc.src = "assets/xiyao.js";
+  sc.onload = ()=>{ const img = $("#spImg"); if (img && window.XIYAO_SPLASH) img.src = window.XIYAO_SPLASH; };
+  document.head.appendChild(sc);
+  let gone = false;
+  const dismiss = ()=>{
+    if (gone) return; gone = true;
+    el.classList.add("bye");
+    setTimeout(()=>el.remove(), 360);
+  };
+  el.addEventListener("pointerdown", dismiss);
+  setTimeout(dismiss, 1500);
+})();
 if (ghToken) setTimeout(()=>syncStarred().catch(()=>{}), 1500);
 resumeDeviceFlow();  /* 恢复被重载打断的设备码登录 */  /* 后台对齐 Star 状态 */
 schedulePrefetch();
