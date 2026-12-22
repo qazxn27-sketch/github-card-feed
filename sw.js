@@ -1,5 +1,5 @@
 // 简单缓存壳：缓存应用外壳，GitHub API 与封面图走网络（数据新鲜优先）
-const CACHE = "github-card-feed-v2";
+const CACHE = "github-card-feed-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./assets/wallpaper.js"];
 
 self.addEventListener("install", (e) => {
