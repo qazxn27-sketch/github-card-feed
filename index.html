@@ -157,6 +157,20 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 .blockbar button{padding:0 16px;border-radius:12px;background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;font-weight:800;flex:0 0 auto}
 .danger{color:#d90429!important}
 .actions .btn-share{flex:0 0 52px;background:rgba(255,255,255,.7);border:1px solid var(--line)}
+.authsteps{margin:8px 0;padding-left:20px;font-size:13px;line-height:1.75;color:#5b3544}
+.authsteps a{color:var(--rose);font-weight:700}
+.authuser{display:flex;align-items:center;gap:12px;padding:10px 4px}
+.authuser img{width:46px;height:46px;border-radius:50%;border:2px solid var(--pink2)}
+.authuser .who{flex:1;min-width:0}
+.authuser .who b{font-size:16px}
+.authuser .who small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.5}
+.devicecode{font-size:32px;font-weight:900;letter-spacing:4px;text-align:center;color:var(--rose);
+  background:rgba(255,214,228,.7);border:1.5px dashed var(--pink);border-radius:16px;padding:14px 0;margin:10px 0}
+.authbtns{display:flex;gap:8px;margin:10px 0}
+.authbtns button,.authbtns a{flex:1;padding:12px 0;border-radius:14px;font-weight:800;font-size:14px;text-align:center;text-decoration:none}
+.authbtns .main{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;box-shadow:0 8px 20px rgba(201,24,74,.3)}
+.authbtns .ghost{background:rgba(255,255,255,.75);border:1px solid var(--line);color:var(--ink)}
+.authbtns button:disabled{opacity:.45}
 .notbtn{margin-top:14px;width:100%;padding:12px 0;border-radius:14px;background:rgba(255,214,228,.7);color:var(--rose);font-weight:800}
 .skel{flex:1;border-radius:28px;background:linear-gradient(110deg,rgba(255,255,255,.45) 30%,rgba(255,255,255,.8) 50%,rgba(255,255,255,.45) 70%);background-size:220% 100%;animation:shim 1.2s infinite}
 @keyframes shim{to{background-position:-220% 0}}
@@ -214,8 +228,13 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <script src="assets/seed.js"></script>
 <script>
 "use strict";
-/* GitHub 项目卡片流 · 独立版：直连 GitHub 公开 API（未登录限流：搜索 10/min、核心 60/h） */
+/* GitHub 项目卡片流 · 独立版：直连 GitHub API（未连接限流：搜索 10/min、核心 60/h；
+   连接 GitHub 后 30/min、5000/h，爱心即 Star。Token 只存本机、只发 api.github.com） */
 const API = "https://api.github.com";
+/* Device Flow 一键登录的 Client ID（可公开）：在 GitHub 注册 OAuth App 并开启
+   Device Flow 后把 Client ID 填到这里即可启用；为空时入口提示待配置，走令牌连接。
+   千万不要把 Client Secret 写进代码——本 App 全程不需要它。 */
+const GH_CLIENT_ID = "";
 const CHANNELS = [
   { id:"rec",   name:"推荐", q:"stars:>30000" },
   { id:"daily", name:"新发", q:null }, /* 每日新发：query 按日期动态生成，见 dailyQuery() */
@@ -227,12 +246,18 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
 let smooth = load("gcf-smooth", false), toastTimer = 0;
 let translateOn = load("gcf-translate", true);
+/* GitHub 连接状态（可选增量，不设登录墙）：token 只存本机 localStorage，
+   只随请求发给 api.github.com，不上传、不进日志；界面只显示尾号。 */
+let ghToken = load("gcf-gh-token", "");
+let ghUser = load("gcf-gh-user", null);          /* {login, avatar} */
+let ghAuthKind = load("gcf-gh-kind", "");        /* pat | device */
+let starredSet = new Set(load("gcf-starred", [])); /* 已同步的 Star 项目 full_name */
 /* 设置（全部持久化本机；旧键 gcf-sound/gcf-smooth/gcf-translate/gcf-wallpaper 保持兼容） */
 let vibrateOn = load("gcf-vibrate", true);
 let petalsOn = load("gcf-petals", true);
@@ -323,12 +348,16 @@ function parseRateReset(r){
   if (Number.isFinite(reset) && reset>0) return reset*1000;
   return 0;
 }
-async function ghOnce(path){
+async function ghOnce(path, opts){
+  opts = opts || {};
+  const token = opts.token !== undefined ? opts.token : ghToken;
+  const headers = {Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"};
+  if (token) headers.Authorization = "Bearer " + token;
   const ctl = new AbortController();
   const timer = setTimeout(()=>ctl.abort(), 8000);
   let r;
   try{
-    r = await fetch(API+path, {headers:{Accept:"application/vnd.github+json"}, signal:ctl.signal});
+    r = await fetch(API+path, {method:opts.method||"GET", headers, signal:ctl.signal});
   }catch(e){
     const err = new Error(e && e.name==="AbortError"
       ? "网络有点慢，请求超时了，先刷已有的内容"
@@ -336,7 +365,17 @@ async function ghOnce(path){
     err.retryable = true;
     throw err;
   }finally{ clearTimeout(timer); }
-  if (r.status===403 || r.status===429){
+  if (r.status===401){
+    if (opts.token !== undefined) throw new Error("令牌无效或已过期，检查一下有没有复制全");
+    clearAuth();   /* 本机存的连接失效：断开并提示，不再拿坏 token 打接口 */
+    toast("GitHub 连接已失效，已断开，可在设置里重新连接");
+    throw new Error("GitHub 连接已失效，请在设置里重新连接");
+  }
+  /* 429 必是限流；403 只有剩余额度为 0 或带 Retry-After 才是限流，
+     否则是权限不足（如令牌缺 Starring），要把 status 透传给调用方引导 */
+  const isRate = r.status===429 || (r.status===403 &&
+    (r.headers.get("X-RateLimit-Remaining")==="0" || r.headers.get("Retry-After")));
+  if (isRate){
     let until = parseRateReset(r);
     if (!until || until<=Date.now()) until = Date.now()+60000;
     until = Math.min(until, Date.now()+65*60000);
@@ -345,27 +384,155 @@ async function ghOnce(path){
   }
   if (!r.ok){
     const err = new Error("GitHub 接口暂时开小差（"+r.status+"），稍后再试");
+    err.status = r.status;
     err.retryable = r.status>=500;
     throw err;
   }
+  if (r.status===204) return null;   /* Star / 取消 Star 成功无返回体 */
   return r.json();
 }
-async function ghRetry(path){
+async function ghRetry(path, opts){
   const bucket = rateBucket(path);
   if (Date.now() < rateCooldown[bucket]) throw rateError(rateCooldown[bucket]);
   for (let attempt=0; ; attempt++){
-    try{ return await ghOnce(path); }
+    try{ return await ghOnce(path, opts); }
     catch(e){
       if (e.rateLimited || !e.retryable || attempt>=2) throw e;
       await sleep(600*Math.pow(2, attempt) + Math.random()*300);  /* 退避：约 0.6s / 1.2s */
     }
   }
 }
-function gh(path){
-  if (inflight.has(path)) return inflight.get(path);
-  const p = ghRetry(path).finally(()=>inflight.delete(path));
-  inflight.set(path, p);
+function gh(path, opts){
+  const dedupe = !opts || (!opts.method && opts.token===undefined);
+  if (dedupe && inflight.has(path)) return inflight.get(path);
+  const p = ghRetry(path, opts);
+  if (dedupe){ inflight.set(path, p); const done = ()=>inflight.delete(path); p.then(done, done); }
   return p;
+}
+
+/* ---------- GitHub 连接：PAT 令牌 / Device Flow 设备码，爱心即 Star ---------- */
+function isFav(r){ return ghToken ? starredSet.has(r.full) : !!favs[r.full]; }
+function saveStarred(){ save("gcf-starred", [...starredSet].slice(-600)); }
+function clearAuth(){
+  ghToken = ""; ghUser = null; ghAuthKind = ""; starredSet = new Set();
+  try{ ["gcf-gh-token","gcf-gh-user","gcf-gh-kind","gcf-starred"]
+    .forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  paintHearts();
+}
+async function connectWithToken(token, kind){
+  const user = await gh("/user", {token});   /* 先验证，成功才落盘 */
+  ghToken = token;
+  ghUser = {login:user.login, avatar:user.avatar_url||""};
+  ghAuthKind = kind;
+  save("gcf-gh-token", ghToken); save("gcf-gh-user", ghUser); save("gcf-gh-kind", kind);
+  rateCooldown.search = 0; rateCooldown.core = 0;   /* 额度已提升，清掉旧冷却 */
+  await syncStarred().catch(()=>{});
+  paintHearts();
+  return ghUser;
+}
+let syncingStarred = false;
+async function syncStarred(){
+  if (!ghToken || syncingStarred) return;
+  syncingStarred = true;
+  try{
+    const all = [];
+    for (let page=1; page<=5; page++){
+      const items = await gh("/user/starred?per_page=100&page="+page);
+      if (!items?.length) break;
+      all.push(...items.map(norm));
+      if (items.length < 100) break;
+    }
+    starredSet = new Set(all.map(r=>r.full));
+    all.forEach(r=>{ if (!favs[r.full]) favs[r.full] = r; });
+    save("gcf-favs", favs); saveStarred();
+    paintHearts();
+  } finally { syncingStarred = false; }
+}
+function paintHearts(){
+  document.querySelectorAll("[data-fav]").forEach(btn=>{
+    const r = cards[+btn.dataset.fav]; if (!r) return;
+    const on = isFav(r);
+    btn.textContent = on ? "♥" : "♡";
+    btn.classList.toggle("on", on);
+  });
+}
+function starPath(r){
+  return "/user/starred/" + r.full.split("/").map(encodeURIComponent).join("/");
+}
+/* Device Flow：只需 Client ID，全程不用 Secret。安卓壳走原生 HTTP 绕 CORS；
+   网页版直连 github.com/login/* 会被浏览器拦截，失败时引导改用令牌。 */
+async function githubLoginPost(path, data){
+  const url = "https://github.com" + path;
+  const native = window.Capacitor?.Plugins?.CapacitorHttp;
+  if (native?.request){
+    const res = await native.request({url, method:"POST",
+      headers:{Accept:"application/json", "Content-Type":"application/json"}, data});
+    let body = res.data;
+    if (typeof body === "string"){ try{ body = JSON.parse(body); }catch(e){ body = {}; } }
+    return {status:res.status, body:body||{}};
+  }
+  const r = await fetch(url, {method:"POST",
+    headers:{Accept:"application/json", "Content-Type":"application/json"},
+    body:JSON.stringify(data)});
+  let body = {}; try{ body = await r.json(); }catch(e){}
+  return {status:r.status, body};
+}
+let deviceFlow = null;   /* {userCode, uri, status, cancelled} */
+function setDeviceStatus(text){
+  if (deviceFlow) deviceFlow.status = text;
+  const el = $("#deviceStatus"); if (el) el.textContent = text;
+}
+async function startDeviceLogin(){
+  if (!GH_CLIENT_ID){ toast("一键登录待配置，先用下方令牌连接"); return; }
+  if (deviceFlow) return;
+  deviceFlow = {userCode:"", uri:"https://github.com/login/device",
+    status:"正在向 GitHub 申请设备码…", cancelled:false};
+  openSettings();
+  try{
+    const first = await githubLoginPost("/login/device/code",
+      {client_id:GH_CLIENT_ID, scope:"public_repo read:user"});
+    const b = first.body;
+    if (!b.device_code)
+      throw new Error(b.error_description || b.error || "申请设备码失败（"+first.status+"）");
+    deviceFlow.userCode = b.user_code;
+    deviceFlow.uri = b.verification_uri || deviceFlow.uri;
+    deviceFlow.status = "设备码已复制。在浏览器打开授权页，输入上面的 8 位码";
+    try{ await navigator.clipboard.writeText(b.user_code); }catch(e){}
+    if ($("#authBox")) openSettings();
+    window.open(deviceFlow.uri, "_blank", "noopener");
+    let interval = Math.max(5, b.interval||5) * 1000;
+    const deadline = Date.now() + (b.expires_in||900) * 1000;
+    while (deviceFlow && !deviceFlow.cancelled && Date.now() < deadline){
+      await sleep(interval);
+      if (!deviceFlow || deviceFlow.cancelled) break;
+      const poll = await githubLoginPost("/login/oauth/access_token",
+        {client_id:GH_CLIENT_ID, device_code:b.device_code,
+         grant_type:"urn:ietf:params:oauth:grant_type:device_code"});
+      const p = poll.body;
+      if (p.access_token){
+        deviceFlow = null;
+        const user = await connectWithToken(p.access_token, "device");
+        toast("连接成功，你好 " + user.login + " 🌸 爱心已变 Star");
+        if (sheet.classList.contains("open")) openSettings();
+        return;
+      }
+      if (p.error === "authorization_pending"){ setDeviceStatus("等你在浏览器里授权…"); continue; }
+      if (p.error === "slow_down"){ interval += 5000; continue; }
+      throw new Error(p.error === "expired_token" ? "设备码过期了，重新点一次登录"
+        : p.error === "access_denied" ? "你取消了授权"
+        : (p.error_description || p.error || "登录失败"));
+    }
+    if (deviceFlow && !deviceFlow.cancelled)
+      throw new Error("设备码过期了，重新点一次登录");
+    deviceFlow = null;
+    if ($("#authBox")) openSettings();
+  }catch(e){
+    deviceFlow = null;
+    toast(e instanceof TypeError
+      ? "网页版设备码登录被浏览器拦截，请用下方令牌连接（安卓 App 可用设备码）"
+      : e.message);
+    if ($("#authBox")) openSettings();
+  }
 }
 function searchRepos(q, perPage){
   return gh("/search/repositories?q="+encodeURIComponent(q)+"&sort=stars&order=desc&per_page="+(perPage||POOL))
@@ -735,7 +902,7 @@ function descHtml(r){
     + '" data-fallback="'+esc(fallbackZh(r))+'">'+esc(r.desc)+'</p>';
 }
 function cardHtml(r, i){
-  const fav = !!favs[r.full];
+  const fav = isFav(r);
   const coverInner = coverAllowed()
     ? '<img loading="'+(i===0?"eager":"lazy")+'" decoding="async" fetchpriority="'+(i===0?"high":"low")
       + '" alt="" src="'+coverUrl(r)+'" data-fb="'+esc(r.avatar||"")
@@ -793,13 +960,34 @@ feedEl.addEventListener("scroll", ()=>{
     const i = currentIndex(); if (i!==lastIdx){ lastIdx=i; haptic("tap"); } });
 }, {passive:true});
 
-function toggleFav(r, btn){
-  if (favs[r.full]) delete favs[r.full]; else favs[r.full] = r;
-  save("gcf-favs", favs);
+const starPending = new Set();
+async function toggleFav(r, btn){
   haptic("fav");
-  if (btn){ btn.textContent = favs[r.full]?"♥":"♡"; btn.classList.toggle("on", !!favs[r.full]);
-    btn.classList.add("pop"); setTimeout(()=>btn.classList.remove("pop"), 220); }
-  toast(favs[r.full] ? "已收藏 ♥" : "已取消收藏");
+  if (btn){ btn.classList.add("pop"); setTimeout(()=>btn.classList.remove("pop"), 220); }
+  if (!ghToken){   /* 未连接：本地收藏 */
+    if (favs[r.full]) delete favs[r.full]; else favs[r.full] = r;
+    save("gcf-favs", favs); paintHearts();
+    toast(favs[r.full] ? "已收藏 ♥（本地）" : "已取消收藏");
+    return;
+  }
+  /* 已连接：爱心即 Star，乐观更新，失败回滚 */
+  if (starPending.has(r.full)) return;
+  const was = starredSet.has(r.full);
+  if (was){ starredSet.delete(r.full); delete favs[r.full]; }
+  else { starredSet.add(r.full); favs[r.full] = r; }
+  save("gcf-favs", favs); saveStarred(); paintHearts();
+  starPending.add(r.full);
+  try{
+    await gh(starPath(r), {method: was ? "DELETE" : "PUT"});
+    toast(was ? "已取消 Star" : "已 Star ⭐ 已同步到 GitHub");
+  }catch(e){
+    if (was){ starredSet.add(r.full); favs[r.full] = r; }
+    else { starredSet.delete(r.full); delete favs[r.full]; }
+    save("gcf-favs", favs); saveStarred(); paintHearts();
+    toast(e.status===403
+      ? "Star 失败：令牌可能缺少 Starring 权限，去设置里看引导"
+      : "Star 同步失败：" + e.message);
+  } finally { starPending.delete(r.full); }
 }
 let lastTap = {i:-1, t:0};
 async function shareRepo(r){
@@ -865,7 +1053,16 @@ async function openDetail(r){
     + "<h3>下载（Release）</h3><div id='dl'><p class='sub'>正在查最新 Release…</p></div>"
     + "<p><a href='"+esc(r.url)+"' target='_blank' rel='noopener'>在 GitHub 打开 →</a>"
     + " · <a href='#' id='shareDetail'>分享这个项目 ↗</a></p>"
+    + "<button class='notbtn' id='detailFav'></button>"
     + "<button class='notbtn' id='notInterested'>🚫 不感兴趣，少推这类</button>");
+  const paintDetailFav = ()=>{
+    const b = $("#detailFav"); if (!b) return;
+    b.textContent = ghToken
+      ? (starredSet.has(r.full) ? "⭐ 已 Star（点按取消）" : "☆ Star 这个项目（同步到 GitHub）")
+      : (favs[r.full] ? "♥ 已收藏（点按取消）" : "♡ 收藏这个项目（本地）");
+  };
+  paintDetailFav();
+  $("#detailFav").onclick = async ()=>{ await toggleFav(r, null); paintDetailFav(); };
   $("#shareDetail").onclick = e=>{ e.preventDefault(); shareRepo(r); };
   $("#notInterested").onclick = ()=>markNotInterested(r);
   const dl = $("#dl");
@@ -984,7 +1181,10 @@ panel.addEventListener("click", e=>{
 });
 
 function openSearch(){
-  openSheet("<h2>搜索 GitHub 项目</h2><div class='searchbar'><input id='q' placeholder='比如 ollama、chatgpt、awesome' enterkeyhint='search'><button id='go'>搜索</button></div><div id='sBox'><p class='sub'>未登录搜索限流 10 次/分钟，重复搜索走缓存。</p></div>");
+  openSheet("<h2>搜索 GitHub 项目</h2><div class='searchbar'><input id='q' placeholder='比如 ollama、chatgpt、awesome' enterkeyhint='search'><button id='go'>搜索</button></div><div id='sBox'><p class='sub'>"
+    + (ghToken ? "已连接 GitHub，搜索限流 30 次/分钟，重复搜索走缓存。"
+               : "未连接搜索限流 10 次/分钟，重复搜索走缓存。设置里连接 GitHub 可提速。")
+    + "</p></div>");
   const run = async ()=>{
     const q = $("#q").value.trim(); if (!q) return;
     haptic("switch");
@@ -1002,16 +1202,53 @@ function openSearch(){
   $("#q").addEventListener("keydown", e=>{ if (e.key==="Enter") run(); });
   setTimeout(()=>$("#q")?.focus(), 60);
 }
-function openFavs(){
-  const list = Object.values(favs);
-  openSheet("<h2>我的收藏（"+list.length+"）</h2>"
-    + (list.length ? list.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("")
-                   : "<p class='sub'>还没有收藏。刷卡时双击封面或点爱心就能收藏。</p>")
-    + "<p class='tr-note'>外观、内容偏好等在顶栏 ⚙ 设置里。</p>");
+function openFavs(skipSync){
+  const all = Object.values(favs);
+  if (!ghToken){
+    openSheet("<h2>我的收藏（"+all.length+"）</h2>"
+      + (all.length ? all.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("")
+                    : "<p class='sub'>还没有收藏。刷卡时双击封面或点爱心就能收藏。</p>")
+      + "<p class='tr-note'>现在是本地收藏。连接 GitHub 后，爱心即 Star，收藏跨设备同步，额度也更高。</p>"
+      + "<div class='authbtns'><button class='main' id='goConnect'>连接 GitHub</button></div>");
+    $("#goConnect").onclick = ()=>{ haptic("tap"); openSettings(); };
+    return;
+  }
+  const starred = all.filter(r=>starredSet.has(r.full));
+  const localOnly = all.filter(r=>!starredSet.has(r.full));
+  openSheet("<h2>我的 Star（"+starred.length+"）</h2>"
+    + "<p class='sub'>已与 GitHub 同步" + (ghUser ? " · " + esc(ghUser.login) : "")
+    + "，点爱心即 Star / 取消。</p><div id='favBox'>"
+    + (starred.length ? starred.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("")
+                      : "<p class='sub'>还没有 Star。刷卡时点爱心就能 Star。</p>")
+    + "</div>"
+    + (localOnly.length
+        ? "<h3 style='margin:16px 0 4px'>本地收藏（"+localOnly.length+"，未同步）</h3>"
+          + localOnly.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("")
+          + "<div class='authbtns'><button class='main' id='syncLocal'>一键同步为 Star</button></div>"
+        : "")
+    + "<div class='authbtns'><button class='ghost' id='favSync'>刷新同步</button></div>");
+  $("#favSync").onclick = async ()=>{
+    haptic("tap"); toast("同步中…");
+    try{ await syncStarred(); toast("已同步最新 Star"); }catch(e){ toast(e.message); }
+    if ($("#favBox")) openFavs(true);
+  };
+  const syncLocal = $("#syncLocal");
+  if (syncLocal) syncLocal.onclick = async ()=>{
+    haptic("switch"); syncLocal.disabled = true;
+    let ok = 0;
+    for (const r of localOnly){
+      try{ await gh(starPath(r), {method:"PUT"}); starredSet.add(r.full); ok++; }
+      catch(e){ toast("同步中断：" + e.message); break; }
+    }
+    saveStarred(); paintHearts();
+    toast("已同步 " + ok + " 个为 Star ⭐");
+    if ($("#favBox")) openFavs(true);
+  };
+  if (!skipSync) syncStarred().then(()=>{ if ($("#favBox")) openFavs(true); }).catch(()=>{});
 }
 
 
-/* ---------- 设置页：六分组（借鉴同类内容 App 的设置结构） ---------- */
+/* ---------- 设置页：七分组（连接 GitHub + 借鉴同类内容 App 的设置结构） ---------- */
 function paintPetals(){ document.body.classList.toggle("no-petals", !petalsOn); }
 function paintFont(){
   document.documentElement.style.setProperty("--font-scale",
@@ -1041,11 +1278,104 @@ function switchRow(key,label,note,on){
 function segRow(label,note,seg){
   return "<div class='setrow'><span class='lab'>"+label+(note?"<small>"+note+"</small>":"")+"</span>"+seg+"</div>";
 }
+function authGroupHtml(){
+  let h = "<div class='setgroup' id='authBox'><h3>① 连接 GitHub</h3>"
+    + "<p class='gnote'>可选：不连接也能刷。连接后额度 60→5000 次/小时、搜索 10→30 次/分钟，"
+    + "爱心即 Star，收藏跨设备同步。</p>";
+  if (ghToken && ghUser){
+    const tail = ghToken.slice(-4);
+    const localOnly = Object.values(favs).filter(r=>!starredSet.has(r.full)).length;
+    h += "<div class='authuser'>"
+      + (ghUser.avatar ? "<img src='"+esc(ghUser.avatar)+"' alt=''>" : "")
+      + "<span class='who'><b>"+esc(ghUser.login)+"</b>"
+      + "<small>已连接（"+(ghAuthKind==="device"?"设备码登录":"令牌")+" · 尾号 •••"+esc(tail)+"）"
+      + "<br>已同步 Star "+starredSet.size+" 个"
+      + (localOnly ? " · 本地收藏未同步 "+localOnly+" 个（收藏页可一键同步）" : "")
+      + "</small></span></div>"
+      + "<div class='authbtns'><button class='ghost' id='authSync'>刷新 Star 同步</button>"
+      + "<button class='ghost danger' id='authDisconnect'>断开连接</button></div>"
+      + "<p class='tr-note'>令牌只存在本机、只发给 api.github.com。断开只删本机令牌；"
+      + "想彻底撤销，去 GitHub 设置里删除该令牌 / 授权。</p>";
+  } else if (deviceFlow){
+    h += "<p class='sub'>在浏览器打开授权页，输入这个 8 位码（已自动复制）：</p>"
+      + "<div class='devicecode'>"+esc(deviceFlow.userCode||"········")+"</div>"
+      + "<p class='sub' id='deviceStatus'>"+esc(deviceFlow.status)+"</p>"
+      + "<div class='authbtns'><a class='main' href='"+esc(deviceFlow.uri)
+      + "' target='_blank' rel='noopener'>打开 GitHub 授权页</a>"
+      + "<button class='ghost' id='deviceCancel'>取消</button></div>";
+  } else {
+    h += "<div class='authbtns'><button class='main' id='deviceLogin'"
+      + (GH_CLIENT_ID ? "" : " disabled") + ">用 GitHub 登录（设备码）</button></div>"
+      + (GH_CLIENT_ID
+          ? "<p class='tr-note'>点按钮后在浏览器输入 8 位码授权，全程不接触你的密码。</p>"
+          : "<p class='tr-note'>一键登录待配置（需注册 GitHub OAuth App 填 Client ID），先用下方令牌连接，效果一样。</p>")
+      + "<p style='font-weight:700;margin:14px 0 2px'>或用令牌连接（3 步）</p>"
+      + "<ol class='authsteps'>"
+      + "<li>去 GitHub 创建 <a href='https://github.com/settings/personal-access-tokens/new' target='_blank' rel='noopener'>Fine-grained 令牌</a>："
+      + "Repository access 选 Public repositories，Account permissions 里只勾 <b>Starring: Read and write</b>，过期建议 90 天</li>"
+      + "<li>生成后复制令牌（只显示一次）</li>"
+      + "<li>粘贴到下面，点连接</li></ol>"
+      + "<div class='blockbar'><input id='patInput' type='password' autocomplete='off' "
+      + "placeholder='粘贴令牌（github_pat_…）'><button id='patConnect'>连接</button></div>"
+      + "<p class='tr-note'>嫌细粒度麻烦也可用 <a href='https://github.com/settings/tokens/new?scopes=public_repo&description=GitHub%E5%8D%A1%E7%89%81%E6%B5%81' "
+      + "target='_blank' rel='noopener'>Classic 令牌（已预填 public_repo）</a>，权限稍大。"
+      + "只想提额度不想 Star：不勾任何权限的令牌也可以。</p>"
+      + "<p class='tr-note'>安全：令牌只存在本机（localStorage，网页版请勿在公共设备连接）、"
+      + "只发给 api.github.com，不上传任何服务器；随时可断开，或在 GitHub 设置里撤销。</p>";
+  }
+  return h + "</div>";
+}
+let disconnectArm = false;
+function bindAuthSettings(){
+  const deviceLogin = $("#deviceLogin");
+  if (deviceLogin) deviceLogin.onclick = ()=>{ haptic("switch"); startDeviceLogin(); };
+  const deviceCancel = $("#deviceCancel");
+  if (deviceCancel) deviceCancel.onclick = ()=>{
+    if (deviceFlow) deviceFlow.cancelled = true;
+    deviceFlow = null; haptic("tap"); toast("已取消登录"); openSettings();
+  };
+  const patConnect = $("#patConnect");
+  if (patConnect) patConnect.onclick = async ()=>{
+    const inp = $("#patInput"), token = (inp?.value||"").trim();
+    if (!token){ toast("先粘贴令牌"); return; }
+    patConnect.disabled = true; patConnect.textContent = "连接中…";
+    try{
+      const user = await connectWithToken(token, "pat");
+      if (inp) inp.value = "";
+      haptic("fav");
+      toast("连接成功，你好 " + user.login + " 🌸 爱心已变 Star");
+      openSettings();
+    }catch(e){
+      patConnect.disabled = false; patConnect.textContent = "连接";
+      toast("连接失败：" + e.message);
+    }
+  };
+  const authSync = $("#authSync");
+  if (authSync) authSync.onclick = async ()=>{
+    haptic("tap"); toast("同步中…");
+    try{ await syncStarred(); toast("已同步最新 Star"); }catch(e){ toast(e.message); }
+    openSettings();
+  };
+  const authDisconnect = $("#authDisconnect");
+  if (authDisconnect) authDisconnect.onclick = ()=>{
+    if (!disconnectArm){
+      disconnectArm = true; haptic("switch");
+      authDisconnect.textContent = "再点一次确认断开";
+      setTimeout(()=>{ disconnectArm = false; }, 3000);
+      return;
+    }
+    disconnectArm = false;
+    clearAuth(); haptic("fav");
+    toast("已断开，回到本地收藏（Star 还在 GitHub 上）");
+    openSettings();
+  };
+}
 function openSettings(){
   const chOptions = CHANNELS.map(c=>[c.id, c.name]);
   openSheet("<h2>设置</h2>"
+  + authGroupHtml()
 
-  + "<div class='setgroup'><h3>① 外观</h3><p class='gnote'>背景图、暗罩与动效，改完立刻生效。</p>"
+  + "<div class='setgroup'><h3>② 外观</h3><p class='gnote'>背景图、暗罩与动效，改完立刻生效。</p>"
   + segRow("背景图","自选图只存本机；默认图版权归原作者、个人学习使用",
       segHtml("wallmode",[["default","默认"],["custom","自选"],["none","渐变"]],wallMode))
   + "<div class='setrow'><span class='lab'>更换自选背景图<small>选图后自动压缩存本机</small></span>"
@@ -1058,7 +1388,7 @@ function openSettings(){
   + switchRow("smooth","流畅模式","关毛玻璃模糊保帧率，低端机推荐",smooth)
   + "</div>"
 
-  + "<div class='setgroup'><h3>② 内容偏好</h3><p class='gnote'>决定刷到什么。过滤在本地池上做，不额外打 GitHub。</p>"
+  + "<div class='setgroup'><h3>③ 内容偏好</h3><p class='gnote'>决定刷到什么。过滤在本地池上做，不额外打 GitHub。</p>"
   + segRow("默认频道","打开 App 时先刷哪个", segHtml("defch",chOptions,defChannel))
   + segRow("每批卡数","一次刷多少张，刷完点刷新换一批",
       segHtml("batch",[[10,"10"],[14,"14"],[20,"20"]],batchSize))
@@ -1080,7 +1410,7 @@ function openSettings(){
   + (blockedRepos.length ? "<button class='setrow' id='clearBlocked'><span class='lab'>恢复全部已屏蔽项目</span><span class='pill'>恢复</span></button>" : "")
   + "</div>"
 
-  + "<div class='setgroup'><h3>③ 播放与触感</h3><p class='gnote'>刷卡手感与封面加载。</p>"
+  + "<div class='setgroup'><h3>④ 播放与触感</h3><p class='gnote'>刷卡手感与封面加载。</p>"
   + switchRow("sound","触感音效","清脆咔哒声，模拟触感引擎",soundOn)
   + switchRow("vibrate","震动","点按/切换/收藏三档震感",vibrateOn)
   + switchRow("translate","中文翻译","英文先上、中文后补；免费接口，失败显示英文",translateOn)
@@ -1088,7 +1418,7 @@ function openSettings(){
       segHtml("cover",[["always","始终"],["wifi","省流量"],["none","不加载"]],coverMode))
   + "</div>"
 
-  + "<div class='setgroup'><h3>④ 通知与更新</h3><p class='gnote'>每日新发频道每天拉取近 3 天新发布的高星项目。</p>"
+  + "<div class='setgroup'><h3>⑤ 通知与更新</h3><p class='gnote'>每日新发频道每天拉取近 3 天新发布的高星项目。</p>"
   + switchRow("dailyremind","每日新项目提醒","应用内提醒：新一天首次打开提示 + 频道红点（真推送通知后续版本）",dailyRemind)
   + switchRow("startdaily","启动直达每日新发","打开 App 直接刷今日新项目",startDaily)
   + segRow("自动刷新间隔","频道池过期后自动后台更新",
@@ -1098,14 +1428,14 @@ function openSettings(){
   + "<span class='lab'>检查更新<small>去 Releases 看安卓新版 APK</small></span><span class='pill'>前往</span></a>"
   + "</div>"
 
-  + "<div class='setgroup'><h3>⑤ 数据与存储</h3><p class='gnote'>收藏与设置都存在本机，不上传。</p>"
+  + "<div class='setgroup'><h3>⑥ 数据与存储</h3><p class='gnote'>收藏、设置与 GitHub 令牌都存在本机，不上传。</p>"
   + "<div class='setrow'><span class='lab'>本地缓存<small>频道池 / 搜索 / 翻译缓存</small></span>"
   + "<span class='pill'>约 "+cacheSizeKB()+" KB</span></div>"
   + "<button class='setrow' id='clearCache'><span class='lab danger'>清除缓存<small>收藏和设置不受影响</small></span><span class='pill'>清除</span></button>"
   + "<button class='setrow' id='exportFavs'><span class='lab'>导出收藏<small>复制收藏列表 JSON 到剪贴板</small></span><span class='pill'>导出</span></button>"
   + "</div>"
 
-  + "<div class='setgroup'><h3>⑥ 关于</h3><p class='gnote'>GitHub 项目卡片流 v"+APP_VERSION+" · 像刷短视频一样刷 GitHub 项目。</p>"
+  + "<div class='setgroup'><h3>⑦ 关于</h3><p class='gnote'>GitHub 项目卡片流 v"+APP_VERSION+" · 像刷短视频一样刷 GitHub 项目。</p>"
   + "<a class='setrow' style='text-decoration:none' target='_blank' rel='noopener' "
   + "href='https://github.com/qazxn27-sketch/github-card-feed'>"
   + "<span class='lab'>开源仓库<small>MIT 协议，欢迎 Star</small></span><span class='pill'>前往</span></a>"
@@ -1113,10 +1443,13 @@ function openSettings(){
   + "href='https://github.com/qazxn27-sketch/github-card-feed/issues'>"
   + "<span class='lab'>意见反馈<small>去仓库开 Issue</small></span><span class='pill'>前往</span></a>"
   + "<p class='tr-note'>默认壁纸图片版权归原作者所有，仅供个人学习使用，如有侵权请联系删除。"
-  + "项目数据来自 GitHub 公开 API，未登录限流：搜索 10 次/分钟、核心 60 次/小时。"
+  + "项目数据来自 GitHub API，"
+  + (ghToken ? "已连接 GitHub：搜索 30 次/分钟、核心 5000 次/小时。"
+             : "未连接限流：搜索 10 次/分钟、核心 60 次/小时，连接 GitHub 后大幅提升。")
   + "内置精选为知名项目约数数据，离线也能刷，联网后自动更新为实时数据。</p>"
   + "</div>");
   bindSettings();
+  bindAuthSettings();
 }
 let clearArm = false;
 function bindSettings(){
@@ -1265,6 +1598,7 @@ for (let i=0;i<5;i++){
 
 paintSound(); paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
 loadChannel(channel, false);
+if (ghToken) setTimeout(()=>syncStarred().catch(()=>{}), 1500);  /* 后台对齐 Star 状态 */
 schedulePrefetch();
 if (dailyRemind && load("gcf-last-open","") !== todayStr()){
   save("gcf-last-open", todayStr());
