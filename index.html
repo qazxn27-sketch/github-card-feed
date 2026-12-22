@@ -74,6 +74,12 @@ header{flex:0 0 auto;padding:8px 10px 6px}
 .name{font-size:21px;font-weight:800;line-height:1.25;word-break:break-word}
 .name small{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
 .desc{font-size:15px;line-height:1.55;color:#5b3544;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.orig{font-size:12px;color:var(--muted);line-height:1.5}
+.orig summary{cursor:pointer;font-weight:600}
+.tr-note{font-size:11px;color:var(--muted)}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid rgba(255,179,201,.5);width:100%;text-align:left;font-weight:700}
+.setrow .pill{padding:4px 14px;border-radius:999px;background:rgba(255,214,228,.8);color:var(--muted);font-size:13px}
+.setrow .pill.on{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff}
 .meta{display:flex;flex-wrap:wrap;gap:7px;font-size:13px;font-weight:700}
 .meta span{background:rgba(255,255,255,.65);border:1px solid var(--line);padding:5px 10px;border-radius:999px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -173,6 +179,7 @@ const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
 let smooth = load("gcf-smooth", false), toastTimer = 0;
+let translateOn = load("gcf-translate", true);
 
 function load(k, d){ try{ const v = localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -230,8 +237,139 @@ function norm(r){
     desc:r.description||"", stars:r.stargazers_count||0, forks:r.forks_count||0,
     lang:r.language||"", topics:(r.topics||[]).slice(0,4), url:r.html_url, created:r.created_at };
 }
-/* TODO(中文翻译): 接入翻译服务后在此把 desc/README 摘要译成中文；当前诚实展示英文原文，不假装已翻译。 */
-function translateText(text){ return text; }
+/* ---------- 中文翻译：英文先上屏，中文后补，失败降级保留英文 ----------
+   免费分层（任一成功即用）：① 浏览器内置 Translator API（设备端，视浏览器支持）
+   ② MyMemory 免费接口（匿名额度按 IP 计，超额返回警告文本，视为失败）
+   ③ Google gtx 非官方端点（可能限流）。结果缓存本机，队列限并发。 */
+const TR_CACHE_KEY = "gcf-tr-cache", TR_CACHE_MAX = 300;
+let trCache = load(TR_CACHE_KEY, {});
+function trHash(s){ let h = 5381; for (let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))>>>0; return h.toString(36)+"-"+s.length; }
+function isMostlyChinese(s){
+  const zh = (s.match(/[\u4e00-\u9fff]/g)||[]).length;
+  const letters = (s.match(/[A-Za-z\u4e00-\u9fff]/g)||[]).length;
+  return letters>0 && zh/letters > 0.3;
+}
+function trCacheGet(text){
+  const hit = trCache[trHash(text)];
+  return hit && hit.en===text ? hit.zh : null;
+}
+function trCacheSet(text, zh){
+  trCache[trHash(text)] = {en:text, zh, ts:Date.now()};
+  const keys = Object.keys(trCache);
+  if (keys.length > TR_CACHE_MAX){
+    keys.sort((a,b)=>trCache[a].ts-trCache[b].ts)
+        .slice(0, keys.length-TR_CACHE_MAX).forEach(k=>delete trCache[k]);
+  }
+  save(TR_CACHE_KEY, trCache);
+}
+function fetchTimeout(url, ms){
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(), ms||6000);
+  return fetch(url, {signal:ctl.signal}).finally(()=>clearTimeout(timer));
+}
+let builtinTranslator = null, builtinDead = false;
+async function trBuiltin(text){
+  if (builtinDead) throw new Error("builtin unavailable");
+  if (!builtinTranslator){
+    const langs = ["zh-Hans","zh","zh-CN"];
+    let made = null;
+    for (const tl of langs){
+      try{
+        if (window.Translator?.create){
+          if (window.Translator.availability){
+            const a = await window.Translator.availability({sourceLanguage:"en", targetLanguage:tl});
+            if (a==="unavailable") continue;
+          }
+          made = await window.Translator.create({sourceLanguage:"en", targetLanguage:tl});
+        } else if (window.translation?.createTranslator){
+          made = await window.translation.createTranslator({sourceLanguage:"en", targetLanguage:tl});
+        } else break;
+        if (made) break;
+      }catch(e){ /* 试下一个语言标签 */ }
+    }
+    if (!made){ builtinDead = true; throw new Error("builtin unavailable"); }
+    builtinTranslator = made;
+  }
+  const out = await builtinTranslator.translate(text);
+  if (!out || typeof out!=="string") throw new Error("builtin empty");
+  return out;
+}
+async function trMyMemory(text){
+  const q = text.slice(0, 480);
+  const r = await fetchTimeout("https://api.mymemory.translated.net/get?q="
+    + encodeURIComponent(q) + "&langpair=en%7Czh-CN");
+  if (!r.ok) throw new Error("mymemory "+r.status);
+  const j = await r.json();
+  const out = j?.responseData?.translatedText || "";
+  if (!out || /MYMEMORY WARNING|INVALID|QUERY LENGTH LIMIT/i.test(out) || j.quotaFinished)
+    throw new Error("mymemory quota");
+  return out;
+}
+async function trGtx(text){
+  const r = await fetchTimeout("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q="
+    + encodeURIComponent(text.slice(0, 1500)));
+  if (!r.ok) throw new Error("gtx "+r.status);
+  const j = await r.json();
+  const out = (j?.[0]||[]).map(seg=>seg?.[0]||"").join("");
+  if (!out) throw new Error("gtx empty");
+  return out;
+}
+const trPending = new Map();       /* 同一文本去重 */
+const trQueue = []; let trActive = 0, trLastStart = 0;
+function translateText(text){
+  text = String(text||"").trim();
+  if (!text || isMostlyChinese(text)) return Promise.resolve(null);
+  const cached = trCacheGet(text);
+  if (cached) return Promise.resolve(cached);
+  if (trPending.has(text)) return trPending.get(text);
+  const p = new Promise(resolve=>{
+    trQueue.push({text, resolve}); pumpTrQueue();
+  });
+  trPending.set(text, p);
+  p.finally(()=>trPending.delete(text));
+  return p;
+}
+function pumpTrQueue(){
+  while (trActive < 2 && trQueue.length){
+    const wait = Math.max(0, 250 - (Date.now()-trLastStart));
+    if (wait){ setTimeout(pumpTrQueue, wait); return; }
+    const job = trQueue.shift();
+    trActive++; trLastStart = Date.now();
+    (async ()=>{
+      for (const layer of [trBuiltin, trMyMemory, trGtx]){
+        try{
+          const zh = (await layer(job.text)).trim();
+          if (zh && zh!==job.text){ trCacheSet(job.text, zh); job.resolve(zh); return; }
+        }catch(e){ /* 下一层 */ }
+      }
+      job.resolve(null);           /* 全失败：降级保留英文 */
+    })().finally(()=>{ trActive--; pumpTrQueue(); });
+  }
+}
+/* 把 root 内 [data-en] 元素英文先显示、中文译好后替换；data-orig=1 时附英文原文折叠 */
+function hydrateTranslations(root){
+  if (!translateOn || !root) return;
+  root.querySelectorAll("[data-en]").forEach(el=>{
+    const en = el.dataset.en;
+    if (!en || el.dataset.trDone) return;
+    translateText(en).then(zh=>{
+      if (!zh || !translateOn || !el.isConnected) return;
+      el.textContent = zh; el.title = en; el.dataset.trDone = "1";
+      if (el.dataset.orig==="1" && !el.nextElementSibling?.classList.contains("orig-el")){
+        const d = document.createElement("details");
+        d.className = "orig orig-el";
+        d.innerHTML = "<summary>英文原文</summary>"+esc(en);
+        el.after(d);
+      }
+    });
+  });
+}
+function restoreEnglish(){
+  document.querySelectorAll("[data-en]").forEach(el=>{
+    el.textContent = el.dataset.en; delete el.dataset.trDone;
+  });
+  document.querySelectorAll(".orig-el").forEach(el=>el.remove());
+}
 
 /* ---------- 频道池：缓存先行，后台更新，刷新轮换未展示 ---------- */
 function poolKey(id){ return "gcf-pool-"+id; }
@@ -280,7 +418,7 @@ function cardHtml(r, i){
     + '<div class="cover" data-cover="'+i+'"><img loading="'+(i<2?"eager":"lazy")+'" alt="" src="'+coverUrl(r)+'" onerror="this.onerror=null;this.src=\''+esc(r.avatar)+'\';this.style.objectFit=\'contain\'">'
     + '<button class="heart'+(fav?" on":"")+'" data-fav="'+i+'" aria-label="收藏">'+(fav?"♥":"♡")+'</button></div>'
     + '<div class="body"><div class="name">'+esc(r.name)+'<small>'+esc(r.full)+'</small></div>'
-    + '<p class="desc">'+esc(translateText(r.desc)||"（该项目暂无简介）")+'</p>'
+    + '<p class="desc" data-orig="1" data-en="'+esc(r.desc)+'">'+esc(r.desc||"（该项目暂无简介）")+'</p>'
     + '<div class="meta"><span>★ '+fmt(r.stars)+'</span><span>⑂ '+fmt(r.forks)+'</span>'
     + (r.lang?'<span>'+esc(r.lang)+'</span>':"")+'</div>'
     + (r.topics.length?'<div class="tags">'+r.topics.map(t=>"<span>#"+esc(t)+"</span>").join("")+"</div>":"")
@@ -293,6 +431,7 @@ function render(){
     : '<div class="slide"><div class="empty">这个频道暂时没项目，点刷新试试</div></div>';
   feedEl.scrollTop = 0;
   updateProgress();
+  hydrateTranslations(feedEl);
 }
 function currentIndex(){
   const h = feedEl.clientHeight || 1;
@@ -336,14 +475,14 @@ feedEl.addEventListener("click", e=>{
 
 /* ---------- 面板：详情 / 排行榜 / 搜索 / 收藏 ---------- */
 const sheet = $("#sheet"), panel = $("#panel");
-function openSheet(html){ panel.innerHTML = '<button class="close" data-close aria-label="关闭">✕</button>'+html; sheet.classList.add("open"); }
+function openSheet(html){ panel.innerHTML = '<button class="close" data-close aria-label="关闭">✕</button>'+html; sheet.classList.add("open"); hydrateTranslations(panel); }
 function closeSheet(){ sheet.classList.remove("open"); }
 sheet.addEventListener("click", e=>{ if (e.target.closest("[data-close]")) closeSheet(); });
 
 async function openDetail(r){
   openSheet("<h2>"+esc(r.full)+"</h2><p class='sub'>★ "+fmt(r.stars)+" · ⑂ "+fmt(r.forks)
-    + (r.lang?" · "+esc(r.lang):"")+"</p><p>"+esc(translateText(r.desc)||"（暂无简介）")
-    + "</p><p class='sub'>简介为英文原文，中文翻译待接入。</p>"
+    + (r.lang?" · "+esc(r.lang):"")+"</p><p data-orig='1' data-en='"+esc(r.desc)+"'>"+esc(r.desc||"（暂无简介）")
+    + "</p><p class='tr-note'>翻译由免费接口提供，失败时显示英文。</p>"
     + "<h3>下载（Release）</h3><div id='dl'><p class='sub'>正在查最新 Release…</p></div>"
     + "<p><a href='"+esc(r.url)+"' target='_blank' rel='noopener'>在 GitHub 打开 →</a></p>");
   const dl = $("#dl");
@@ -369,13 +508,13 @@ const BOARDS = [
 ];
 function boardRow(r, i, value){
   return "<button class='row' data-board-full='"+esc(r.full)+"'><span class='rank'>"+(i+1)+"</span>"
-    + "<span class='grow'><span class='t'>"+esc(r.full)+"</span><span class='d'>"+esc(r.desc||"")+"</span></span>"
+    + "<span class='grow'><span class='t'>"+esc(r.full)+"</span><span class='d' data-en='"+esc(r.desc||"")+"'>"+esc(r.desc||"")+"</span></span>"
     + "<span class='v'>"+value+"</span></button>";
 }
 async function loadBoard(id){
   const box = $("#boardBox"); if (!box) return;
   const cached = load("gcf-board-"+id, null);
-  if (cached && Date.now()-cached.ts < 30*60e3){ box.innerHTML = cached.html; return; }
+  if (cached && Date.now()-cached.ts < 30*60e3){ box.innerHTML = cached.html; hydrateTranslations(box); return; }
   box.innerHTML = "<p class='sub'>加载中…</p>";
   try{
     let html = "";
@@ -399,7 +538,7 @@ async function loadBoard(id){
       html = scored.sort((a,b)=>b.total-a.total).map((x,i)=>boardRow(x.r,i,"↓ "+fmt(x.total))).join("");
     }
     save("gcf-board-"+id, {ts:Date.now(), html});
-    if ($("#boardBox")) $("#boardBox").innerHTML = html || "<p class='sub'>暂无数据</p>";
+    if ($("#boardBox")){ $("#boardBox").innerHTML = html || "<p class='sub'>暂无数据</p>"; hydrateTranslations($("#boardBox")); }
   }catch(e){ if ($("#boardBox")) $("#boardBox").innerHTML = "<p class='sub'>"+esc(e.message)+"</p>"; }
 }
 function openBoard(){
@@ -409,6 +548,23 @@ function openBoard(){
   loadBoard("week");
 }
 panel.addEventListener("click", e=>{
+  const setBtn = e.target.closest("[data-setting]");
+  if (setBtn){
+    const key = setBtn.dataset.setting; haptic("tap");
+    if (key==="translate"){
+      translateOn = !translateOn; save("gcf-translate", translateOn);
+      if (translateOn){ hydrateTranslations(feedEl); hydrateTranslations(panel); }
+      else restoreEnglish();
+      toast(translateOn?"中文翻译开":"中文翻译关（显示英文）");
+    } else if (key==="sound"){
+      soundOn = !soundOn; save("gcf-sound", soundOn); paintSound();
+      toast(soundOn?"触感音效开":"触感音效关");
+    } else if (key==="smooth"){
+      smooth = !smooth; save("gcf-smooth", smooth); paintSmooth();
+      toast(smooth?"流畅模式开":"流畅模式关");
+    }
+    openFavs(); return;
+  }
   const tab = e.target.closest("[data-board]");
   if (tab){
     haptic("switch");
@@ -431,24 +587,30 @@ function openSearch(){
     const q = $("#q").value.trim(); if (!q) return;
     haptic("switch");
     const key = "gcf-search-"+q.toLowerCase(), cached = load(key, null), box = $("#sBox");
-    if (cached && Date.now()-cached.ts < 15*60e3){ box.innerHTML = cached.html; return; }
+    if (cached && Date.now()-cached.ts < 15*60e3){ box.innerHTML = cached.html; hydrateTranslations(box); return; }
     box.innerHTML = "<p class='sub'>搜索中…</p>";
     try{
       const items = await searchRepos(q, 20);
       const html = items.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("") || "<p class='sub'>没搜到</p>";
       save(key, {ts:Date.now(), html});
-      if ($("#sBox")) $("#sBox").innerHTML = html;
+      if ($("#sBox")){ $("#sBox").innerHTML = html; hydrateTranslations($("#sBox")); }
     }catch(e){ if ($("#sBox")) $("#sBox").innerHTML = "<p class='sub'>"+esc(e.message)+"</p>"; }
   };
   $("#go").onclick = run;
   $("#q").addEventListener("keydown", e=>{ if (e.key==="Enter") run(); });
   setTimeout(()=>$("#q")?.focus(), 60);
 }
+function settingsHtml(){
+  const row = (key,label,on)=>"<button class='setrow' data-setting='"+key+"'><span>"+label+"</span><span class='pill"+(on?" on":"")+"'>"+(on?"开":"关")+"</span></button>";
+  return "<h3>设置</h3>"+row("translate","中文翻译",translateOn)+row("sound","触感音效",soundOn)+row("smooth","流畅模式",smooth)
+    + "<p class='tr-note'>翻译由免费接口提供（浏览器内置 / MyMemory / Google），失败时显示英文。</p>";
+}
 function openFavs(){
   const list = Object.values(favs);
   openSheet("<h2>我的收藏（"+list.length+"）</h2>"
     + (list.length ? list.map((r,i)=>boardRow(r,i,"★ "+fmt(r.stars))).join("")
-                   : "<p class='sub'>还没有收藏。刷卡时双击封面或点爱心就能收藏。</p>"));
+                   : "<p class='sub'>还没有收藏。刷卡时双击封面或点爱心就能收藏。</p>")
+    + settingsHtml());
 }
 
 /* ---------- 顶栏 ---------- */
