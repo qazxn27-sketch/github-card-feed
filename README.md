@@ -4,6 +4,8 @@
 
 > 一屏一卡，竖向滑动。每个项目一张毛玻璃卡片：封面、简介、星数、语言、标签。双击收藏，点开看详情和 Release 下载。
 
+**在线刷**：https://qazxn27-sketch.github.io/github-card-feed/ （GitHub Pages，手机浏览器打开可加到桌面）
+
 | 卡片流 | 排行榜 | 详情与下载 |
 | :---: | :---: | :---: |
 | <img src="docs/screenshot-feed.svg" width="240" alt="卡片流界面示意图"> | <img src="docs/screenshot-leaderboard.svg" width="240" alt="排行榜界面示意图"> | <img src="docs/screenshot-detail.svg" width="240" alt="详情与下载界面示意图"> |
