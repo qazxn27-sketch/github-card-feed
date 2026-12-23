@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7a8c4">
-<title>Sakura GitSwipe · GitHub卡片流</title>
+<title>Sakura Swipe · GitHub 项目发现</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/font.css">
 <style>
 :root{
   --pink:#ff7fab;--pink2:#ffb3c9;--rose:#c9184a;--ink:#40202e;--muted:#7a5563;
@@ -128,7 +129,7 @@ header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px +
 .empty .ghostbtn{background:rgba(255,255,255,.78);color:var(--rose);margin-left:8px}
 .seedbadge{background:linear-gradient(135deg,#b388ff,var(--rose))}
 /* 开屏动画（v1.4.1 方案 A 夜樱星图）：深紫夜空+月+星座环缓转+星点闪烁+花瓣落，
-   曦瑶居中淡入上浮；约 1.5s 自动淡出，轻触跳过；设置「② 外观」可关，冷启动只播一次 */
+   曦瑶居中淡入上浮；约 1.5s 自动淡出，轻触跳过；设置「外观」可关，冷启动只播一次 */
 #splash{
   position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
   padding:calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
@@ -291,30 +292,74 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
   .cover{max-height:52%}
   .name{font-size:calc(23px*var(--font-scale))}
 }
+
+/* ===== v1.5.0 大更新：清爽底栏 + 大标题 + 分组卡片（毛玻璃保留） ===== */
+:root{--title-font:"SakuraTitle","PingFang SC","Microsoft YaHei",sans-serif}
+.app-title,.sp-title,.panel h2,.setgroup>h3,.mod b,.announce b,.tabbar .tl{font-family:var(--title-font);font-weight:400}
+header{padding-top:12px}
+.topbar{display:flex;align-items:center;gap:10px;padding:2px 2px 10px}
+.app-title{flex:1;min-width:0;margin:0;font-size:29px;line-height:1.1;color:var(--ink);letter-spacing:.5px}
+.app-title small{display:block;font-family:inherit;font-size:12.5px;color:var(--muted);margin-top:3px;letter-spacing:1px}
+.iconbtn{flex:0 0 auto;width:46px;height:46px;border-radius:50%;font-size:19px;display:grid;place-items:center;
+  background:var(--glass);border:1px solid var(--line);box-shadow:0 8px 20px rgba(160,40,85,.14);
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+.channels{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.channels::-webkit-scrollbar{display:none}
+.channels button{flex:0 0 auto;min-height:40px;padding:0 17px;font-size:14px}
+.announce{display:flex;gap:10px;align-items:flex-start;margin:2px 0 4px;padding:13px 15px;border-radius:20px;
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,214,228,.66));border:1px solid var(--line);
+  box-shadow:0 10px 26px rgba(160,40,85,.14);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+.announce .grow{flex:1;min-width:0}
+.announce b{font-size:16.5px;color:var(--rose)}
+.announce p{margin:4px 0 0;font-size:12.5px;line-height:1.65;color:#5b3544}
+.announce .x{flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.75);font-weight:900;color:var(--rose)}
+.progressrow{margin-top:6px}
+.slide{flex-direction:column;align-items:center;gap:11px;padding-top:8px;padding-bottom:10px}
+.card{flex:1 1 auto;min-height:0;width:100%}
+.cover{max-height:40%}
+.body{padding:14px 17px;gap:8px}
+.desc{-webkit-line-clamp:3}
+.tags{display:none}
+.actions button{padding:11px 0}
+.mods{flex:0 0 auto;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mod{min-height:74px;padding:12px 8px;border-radius:20px;text-align:center;
+  background:var(--glass);border:1px solid var(--line);box-shadow:0 10px 24px rgba(160,40,85,.13);
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+.mod .mi{display:block;font-size:22px;line-height:1.15}
+.mod b{display:block;font-size:15.5px;margin-top:3px}
+.mod small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.starhint{flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--rose);
+  background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:999px;padding:6px 15px}
+.tabbar{flex:0 0 auto;display:flex;gap:4px;max-width:640px;width:calc(100% - 20px);margin:0 auto calc(10px + var(--safe-bottom));
+  padding:7px;border-radius:26px;background:var(--glass-strong);border:1px solid var(--line);
+  box-shadow:0 14px 34px rgba(160,40,85,.20);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
+.tabbar button{flex:1;min-height:54px;border-radius:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted)}
+.tabbar .ti{font-size:21px;line-height:1.1}
+.tabbar .tl{font-size:13.5px}
+.tabbar button.on{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;box-shadow:0 8px 20px rgba(201,24,74,.32)}
+.tabbar .avatar{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:15px}
+.tabbar .avatar img{width:100%;height:100%;object-fit:cover}
+#authStatus{font-size:10px;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel h2{font-size:24px}
+.setgroup{background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:20px;padding:14px 15px 6px;margin:14px 0}
+.setgroup>h3{font-size:17px}
+body.smooth .announce,body.smooth .mod,body.smooth .tabbar,body.smooth .iconbtn{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
+@media (max-width:400px){.app-title{font-size:25px}.mod{min-height:68px}.desc{-webkit-line-clamp:2}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <!-- 发现区：频道分类 + 排行榜同组 -->
-    <section class="zone zone-discover" aria-label="发现区：频道与排行榜">
-      <nav class="channels" id="channels" aria-label="频道"></nav>
-      <button class="boardbtn" id="btnBoard" title="排行榜"><span class="bic">🏆</span>榜单</button>
-    </section>
-    <div class="subzones">
-      <!-- 工具区：搜索 / 收藏 / 刷新 -->
-      <section class="zone zone-tools" aria-label="工具区">
-        <button class="tool" id="btnSearch" title="搜索">🔍搜索</button>
-        <button class="tool" id="btnFav" title="收藏">♥收藏</button>
-        <button class="tool" id="btnRefresh" title="换一批">↻刷新</button>
-      </section>
-      <!-- 个人区：设置单独成区，合并连接状态/头像入口；音效、背景等低频项在设置页内 -->
-      <section class="zone zone-personal" aria-label="个人区">
-        <button class="personal-btn" id="btnSettings" title="设置">
-          <span class="avatar" id="authAvatar">⚙</span>
-          <span class="ptext"><b>设置</b><small id="authStatus">未连接</small></span>
-        </button>
-      </section>
+    <div class="topbar">
+      <h1 class="app-title">Sakura Swipe<small>GitHub 项目发现</small></h1>
+      <button class="iconbtn" id="btnSearch" title="搜索" aria-label="搜索">🔍</button>
+      <button class="iconbtn" id="btnRefresh" title="换一批" aria-label="换一批">↻</button>
+    </div>
+    <nav class="channels" id="channels" aria-label="频道"></nav>
+    <div class="announce" id="announce" hidden>
+      <div class="grow"><b>📣 v1.5.0 大更新</b>
+        <p>新名字 Sakura Swipe、底部导航、快乐体标题、新图标；设备码登录已修复，点爱心 = 给项目点 Star。</p></div>
+      <button class="x" id="announceClose" aria-label="关闭公告">✕</button>
     </div>
     <div class="progressrow">
       <span id="count">–</span>
@@ -322,12 +367,18 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
     </div>
   </header>
   <main id="feed" aria-live="polite"></main>
+  <nav class="tabbar" aria-label="主导航">
+    <button id="tabDiscover" class="on"><span class="ti">🌸</span><span class="tl">发现</span></button>
+    <button id="tabBoard"><span class="ti">🏆</span><span class="tl">榜单</span></button>
+    <button id="tabFav"><span class="ti">♥</span><span class="tl">收藏</span></button>
+    <button id="btnSettings"><span class="avatar" id="authAvatar">⚙</span><span class="tl">我的</span><small id="authStatus">未连接</small></button>
+  </nav>
 </div>
 
 <div class="sheet" id="sheet"><div class="mask" data-close></div><section class="panel" id="panel"></section></div>
 <input type="file" id="wallFile" accept="image/*" hidden>
 <div id="toast" role="status"></div>
-<div id="splash" role="img" aria-label="Sakura GitSwipe · GitHub卡片流">
+<div id="splash" role="img" aria-label="Sakura Swipe · GitHub 项目发现">
   <div class="sp-stars"></div><div class="sp-moon"></div>
   <i class="sp-petal" style="left:16%;animation-delay:.05s"></i>
   <i class="sp-petal" style="left:38%;animation-delay:.3s;width:12px"></i>
@@ -335,8 +386,8 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
   <i class="sp-petal" style="left:84%;animation-delay:.45s;width:11px"></i>
   <i class="sp-petal" style="left:50%;animation-delay:.6s;width:13px"></i>
   <div class="sp-stage"><div class="sp-ring"></div><img id="spImg" alt=""></div>
-  <h1 class="sp-title">Sakura GitSwipe</h1>
-  <p class="sp-sub">GitHub卡片流</p>
+  <h1 class="sp-title">Sakura Swipe</h1>
+  <p class="sp-sub">GitHub 项目发现</p>
   <p class="sp-tag">与曦瑶一起 · 刷开源项目</p>
   <p class="sp-skip">轻触跳过</p>
 </div>
@@ -346,7 +397,7 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <script src="assets/seed.js"></script>
 <script>
 "use strict";
-/* Sakura GitSwipe · GitHub卡片流 · 独立版：直连 GitHub API（未连接限流：搜索 10/min、核心 60/h；
+/* Sakura Swipe · GitHub 项目发现 · 独立版：直连 GitHub API（未连接限流：搜索 10/min、核心 60/h；
    连接 GitHub 后 30/min、5000/h，爱心即 Star。Token 只存本机、只发 api.github.com） */
 const API = "https://api.github.com";
 /* Device Flow 一键登录的 Client ID（可公开）：在 GitHub 注册 OAuth App 并开启
@@ -364,7 +415,7 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.5.0";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
@@ -1136,7 +1187,12 @@ function cardHtml(r, i){
     + '<div class="actions"><button class="btn-main" data-detail="'+i+'">看详情 / 下载</button>'
     + '<button class="btn-share" data-share="'+i+'" aria-label="分享">↗</button>'
     + '<button class="btn-ghost" data-open="'+i+'">去 GitHub</button></div>'
-    + "</div></div></article>";
+    + "</div></div>"
+    + '<div class="mods">'
+    + '<button class="mod" data-mod="daily"><span class="mi">🆕</span><b>每日新发</b><small>今天的新项目</small></button>'
+    + '<button class="mod" data-mod="board"><span class="mi">🏆</span><b>排行榜</b><small>周 / 月 / 总榜</small></button>'
+    + '<button class="mod" data-mod="random"><span class="mi">🎲</span><b>随机刷</b><small>换一批看看</small></button>'
+    + '</div><div class="starhint">♥ 点爱心 = 给项目点 Star</div></article>';
 }
 function render(){
   if (cards.length){
@@ -1237,6 +1293,12 @@ feedEl.addEventListener("pointerdown", e=>{
   clearTimeout(pressTimer); pressStart = null;
 }, {passive:true}));
 feedEl.addEventListener("click", e=>{
+  const mod = e.target.closest("[data-mod]");
+  if (mod){ haptic("switch");
+    if (mod.dataset.mod==="board") openBoard();
+    else if (mod.dataset.mod==="daily") switchChannel("daily");
+    else loadChannel(channel, true);
+    return; }
   const favBtn = e.target.closest("[data-fav]");
   if (favBtn){ toggleFav(cards[+favBtn.dataset.fav], favBtn); return; }
   const det = e.target.closest("[data-detail]");
@@ -1256,7 +1318,7 @@ feedEl.addEventListener("click", e=>{
 /* ---------- 面板：详情 / 排行榜 / 搜索 / 收藏 ---------- */
 const sheet = $("#sheet"), panel = $("#panel");
 function openSheet(html){ panel.innerHTML = '<button class="close" data-close aria-label="关闭">✕</button>'+html; sheet.classList.add("open"); hydrateTranslations(panel); }
-function closeSheet(){ sheet.classList.remove("open"); }
+function closeSheet(){ if (typeof setTab==="function") setTab("tabDiscover"); sheet.classList.remove("open"); }
 sheet.addEventListener("click", e=>{ if (e.target.closest("[data-close]")) closeSheet(); });
 
 async function openDetail(r){
@@ -1596,12 +1658,11 @@ function bindAuthSettings(){
 }
 function openSettings(){
   const chOptions = CHANNELS.map(c=>[c.id, c.name]);
-  openSheet("<h2>设置</h2>"
-  + "<p class='sub'>顶栏分三区：发现（频道 + 榜单）· 工具（搜索 / 收藏 / 刷新）· 个人（设置与连接状态）。"
-  + "触感音效、背景图等低频项都在下面，功能没丢。</p>"
+  openSheet("<h2>我的</h2>"
+  + "<p class='sub'>连接、偏好与外观，都在这里。</p>"
   + authGroupHtml()
 
-  + "<div class='setgroup'><h3>② 外观</h3><p class='gnote'>背景图、暗罩与动效，改完立刻生效。</p>"
+  + "<div class='setgroup'><h3>外观</h3><p class='gnote'>背景图、暗罩与动效，改完立刻生效。</p>"
   + segRow("背景图","自选图只存本机；默认图版权归原作者、个人学习使用",
       segHtml("wallmode",[["default","默认"],["custom","自选"],["none","渐变"]],wallMode))
   + "<div class='setrow'><span class='lab'>更换自选背景图<small>选图后自动压缩存本机</small></span>"
@@ -1615,7 +1676,7 @@ function openSettings(){
   + switchRow("smooth","流畅模式","关毛玻璃模糊保帧率，低端机推荐",smooth)
   + "</div>"
 
-  + "<div class='setgroup'><h3>③ 内容偏好</h3><p class='gnote'>决定刷到什么。过滤在本地池上做，不额外打 GitHub。</p>"
+  + "<div class='setgroup'><h3>内容</h3><p class='gnote'>决定刷到什么。过滤在本地池上做，不额外打 GitHub。</p>"
   + segRow("默认频道","打开 App 时先刷哪个", segHtml("defch",chOptions,defChannel))
   + segRow("每批卡数","一次刷多少张，刷完点刷新换一批",
       segHtml("batch",[[10,"10"],[14,"14"],[20,"20"]],batchSize))
@@ -1637,7 +1698,7 @@ function openSettings(){
   + (blockedRepos.length ? "<button class='setrow' id='clearBlocked'><span class='lab'>恢复全部已屏蔽项目</span><span class='pill'>恢复</span></button>" : "")
   + "</div>"
 
-  + "<div class='setgroup'><h3>④ 播放与触感</h3><p class='gnote'>刷卡手感与封面加载。</p>"
+  + "<div class='setgroup'><h3>触感</h3><p class='gnote'>刷卡手感与封面加载。</p>"
   + switchRow("sound","触感音效","清脆咔哒声，模拟触感引擎",soundOn)
   + switchRow("vibrate","震动","点按/切换/收藏三档震感",vibrateOn)
   + switchRow("translate","中文翻译","英文先上、中文后补；免费接口，失败显示英文",translateOn)
@@ -1645,7 +1706,7 @@ function openSettings(){
       segHtml("cover",[["always","始终"],["wifi","省流量"],["none","不加载"]],coverMode))
   + "</div>"
 
-  + "<div class='setgroup'><h3>⑤ 通知与更新</h3><p class='gnote'>每日新发频道每天拉取近 3 天新发布的高星项目。</p>"
+  + "<div class='setgroup'><h3>更新</h3><p class='gnote'>每日新发频道每天拉取近 3 天新发布的高星项目。</p>"
   + switchRow("dailyremind","每日新项目提醒","应用内提醒：新一天首次打开提示 + 频道红点（真推送通知后续版本）",dailyRemind)
   + switchRow("startdaily","启动直达每日新发","打开 App 直接刷今日新项目",startDaily)
   + segRow("自动刷新间隔","频道池过期后自动后台更新",
@@ -1655,14 +1716,14 @@ function openSettings(){
   + "<span class='lab'>检查更新<small>去 Releases 看安卓新版 APK</small></span><span class='pill'>前往</span></a>"
   + "</div>"
 
-  + "<div class='setgroup'><h3>⑥ 数据与存储</h3><p class='gnote'>收藏、设置与 GitHub 令牌都存在本机，不上传。</p>"
+  + "<div class='setgroup'><h3>数据</h3><p class='gnote'>收藏、设置与 GitHub 令牌都存在本机，不上传。</p>"
   + "<div class='setrow'><span class='lab'>本地缓存<small>频道池 / 搜索 / 翻译缓存</small></span>"
   + "<span class='pill'>约 "+cacheSizeKB()+" KB</span></div>"
   + "<button class='setrow' id='clearCache'><span class='lab danger'>清除缓存<small>收藏和设置不受影响</small></span><span class='pill'>清除</span></button>"
   + "<button class='setrow' id='exportFavs'><span class='lab'>导出收藏<small>复制收藏列表 JSON 到剪贴板</small></span><span class='pill'>导出</span></button>"
   + "</div>"
 
-  + "<div class='setgroup'><h3>⑦ 关于</h3><p class='gnote'>Sakura GitSwipe · GitHub卡片流 v"+APP_VERSION+" · 像刷短视频一样刷 GitHub 项目。</p>"
+  + "<div class='setgroup'><h3>关于</h3><p class='gnote'>Sakura Swipe v"+APP_VERSION+" · 像刷短视频一样刷 GitHub 项目。</p>"
   + "<a class='setrow' style='text-decoration:none' target='_blank' rel='noopener' "
   + "href='https://github.com/qazxn27-sketch/github-card-feed'>"
   + "<span class='lab'>开源仓库<small>MIT 协议，欢迎 Star</small></span><span class='pill'>前往</span></a>"
@@ -1771,11 +1832,18 @@ chEl.addEventListener("click", e=>{
   haptic("switch"); switchChannel(b.dataset.ch);
 });
 $("#btnRefresh").onclick = ()=>{ haptic("switch"); loadChannel(channel, true); };
-$("#btnBoard").onclick = ()=>{ haptic("switch"); openBoard(); };
+function setTab(id){ document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.id===id)); }
+$("#tabDiscover").onclick = ()=>{ haptic("tap"); setTab("tabDiscover"); closeSheet(); feedEl.scrollTo({top:0,behavior:"smooth"}); };
+$("#tabBoard").onclick = ()=>{ haptic("switch"); setTab("tabBoard"); openBoard(); };
 $("#btnSearch").onclick = ()=>{ haptic("tap"); openSearch(); };
-$("#btnFav").onclick = ()=>{ haptic("tap"); openFavs(); };
+$("#tabFav").onclick = ()=>{ haptic("tap"); setTab("tabFav"); openFavs(); };
+/* 公告栏：本版本未看过才显示，关闭后记住；下个版本换键再出现 */
+(function(){ const el=$("#announce"); if(!el) return;
+  if (load("gcf-announce","") !== APP_VERSION) el.hidden=false;
+  $("#announceClose").onclick=()=>{ haptic("tap"); el.hidden=true; save("gcf-announce", APP_VERSION); };
+})();
 /* 个人区入口：头像 + 连接状态（未连接显示齿轮与「未连接」，点进设置可连接 GitHub）。
-   触感音效开关在设置「④ 播放与触感」，背景图在设置「② 外观」，顶栏不再单放。 */
+   触感音效开关在设置「触感」，背景图在设置「外观」，顶栏不再单放。 */
 function paintAuthEntry(){
   const av = $("#authAvatar"), st = $("#authStatus"), btn = $("#btnSettings");
   if (!av || !st || !btn) return;
@@ -1791,7 +1859,7 @@ function paintAuthEntry(){
 }
 paintAuthEntry();
 function paintSmooth(){ document.body.classList.toggle("smooth", smooth); }
-$("#btnSettings").onclick = ()=>{ haptic("tap"); openSettings(); };
+$("#btnSettings").onclick = ()=>{ haptic("tap"); setTab("btnSettings"); openSettings(); };
 
 /* ---------- 壁纸：默认壁纸（assets/wallpaper.js，版权归原作者、个人学习使用）+ 本地自选覆盖 ---------- */
 const wallFile = $("#wallFile");
@@ -1805,7 +1873,7 @@ function applyWallMode(){
   else applyWallpaper(window.DEFAULT_WALLPAPER || "");
 }
 applyWallMode(); paintShade();
-/* 自选壁纸入口在设置「② 外观」选图按钮（#setWallBtn），顶栏不再单放背景按钮 */
+/* 自选壁纸入口在设置「外观」选图按钮（#setWallBtn），顶栏不再单放背景按钮 */
 wallFile.addEventListener("change", ()=>{
   const f = wallFile.files[0]; if (!f) return;
   const img = new Image();
