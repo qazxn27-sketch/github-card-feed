@@ -129,7 +129,7 @@ header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px +
 .empty .ghostbtn{background:rgba(255,255,255,.78);color:var(--rose);margin-left:8px}
 .seedbadge{background:linear-gradient(135deg,#b388ff,var(--rose))}
 /* 开屏动画（v1.4.1 方案 A 夜樱星图）：深紫夜空+月+星座环缓转+星点闪烁+花瓣落，
-   曦瑶居中淡入上浮；约 1.5s 自动淡出，轻触跳过；设置「外观」可关，冷启动只播一次 */
+   曦瑶居中淡入上浮；约 2.8s 自动淡出，轻触跳过；设置「外观」可关，冷启动只播一次 */
 #splash{
   position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
   padding:calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
@@ -165,7 +165,7 @@ header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px +
   opacity:0;animation:sp-rise .75s cubic-bezier(.22,1,.36,1) .28s forwards}
 @keyframes sp-rise{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
 .sp-petal{position:absolute;top:-18px;width:15px;height:11px;border-radius:80% 0 80% 0;
-  background:rgba(255,183,213,.85);pointer-events:none;opacity:0;animation:sp-fall 1.7s linear forwards}
+  background:rgba(255,183,213,.85);pointer-events:none;opacity:0;animation:sp-fall 2.9s linear forwards}
 @keyframes sp-fall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}12%{opacity:1}
   100%{opacity:.15;transform:translate3d(-52px,72dvh,0) rotate(340deg)}}
 .sp-title{margin:20px 0 0;font-size:32px;font-weight:900;letter-spacing:.5px;color:#fff;text-align:center;
@@ -205,8 +205,8 @@ body.smooth .petal{display:none}
 .row{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,179,201,.5);width:100%;text-align:left}
 .row .rank{font-weight:900;color:var(--rose);width:30px;text-align:center;flex:0 0 auto}
 .row .grow{flex:1;min-width:0}
-.row .t{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .d{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row .t{display:block;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .d{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .row .v{font-weight:800;font-size:13px;white-space:nowrap}
 .dl{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;margin:8px 0;border-radius:14px;background:rgba(255,214,228,.55);text-decoration:none;color:var(--ink);font-size:13px}
 .dl b{word-break:break-all}
@@ -345,6 +345,35 @@ header{padding-top:12px}
 .setgroup>h3{font-size:17px}
 body.smooth .announce,body.smooth .mod,body.smooth .tabbar,body.smooth .iconbtn{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
 @media (max-width:400px){.app-title{font-size:25px}.mod{min-height:68px}.desc{-webkit-line-clamp:2}}
+
+/* ===== v1.5.1 预览：榜单独立页 + 卡片美化 + 入口瘦身 ===== */
+.sheet.board-page .mask{display:none}
+.sheet.board-page .panel{top:0;bottom:0;max-height:none;height:100dvh;border-radius:0;
+  padding:calc(18px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));background:rgba(255,248,250,.97)}
+.sheet.board-page .tabs{position:sticky;top:44px;z-index:2;background:rgba(255,248,250,.92);padding:6px 0;backdrop-filter:blur(10px)}
+.sheet.board-page .row{padding:14px 12px;margin:8px 0;border:1px solid var(--line);border-radius:18px;
+  background:rgba(255,255,255,.72);box-shadow:0 6px 18px rgba(160,40,85,.08)}
+.sheet.board-page .row .rank{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,214,228,.85)}
+.sheet.board-page .row .v{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;padding:5px 11px;border-radius:999px}
+.slide{gap:9px}
+.card{border-radius:30px;box-shadow:0 22px 50px rgba(160,40,85,.24)}
+.cover{margin:10px 10px 0;border-radius:22px;max-height:38%}
+.cover::after{content:"";position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(180deg,transparent,rgba(64,16,38,.28));pointer-events:none}
+.cover .heart{z-index:2;box-shadow:0 8px 20px rgba(64,16,38,.25)}
+.body{padding:15px 18px 16px;gap:9px}
+.name{font-size:calc(22px*var(--font-scale));letter-spacing:.2px}
+.name small{font-size:12.5px;opacity:.85}
+.desc{font-size:calc(14.5px*var(--font-scale));line-height:1.62;-webkit-line-clamp:3;color:#66404f}
+.meta span:first-child{background:linear-gradient(135deg,#ffe3ec,#ffd6e4);color:var(--rose);border-color:rgba(255,179,201,.7)}
+.tags{display:flex}
+.tags span{font-size:11.5px;padding:3px 8px}
+.actions button{padding:12px 0;border-radius:17px}
+.mods{gap:8px}
+.mod{min-height:56px;padding:8px 6px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mod .mi{font-size:18px}
+.mod b{font-size:14px;margin-top:1px}
+.mod small{display:none}
+.starhint{font-size:11.5px;padding:4px 13px;opacity:.92}
 </style>
 </head>
 <body>
@@ -357,8 +386,8 @@ body.smooth .announce,body.smooth .mod,body.smooth .tabbar,body.smooth .iconbtn{
     </div>
     <nav class="channels" id="channels" aria-label="频道"></nav>
     <div class="announce" id="announce" hidden>
-      <div class="grow"><b>📣 v1.5.0 大更新</b>
-        <p>新名字 Sakura Swipe、底部导航、快乐体标题、新图标；设备码登录已修复，点爱心 = 给项目点 Star。</p></div>
+      <div class="grow"><b>📣 v1.5.1 更新</b>
+        <p>开屏加长、榜单独立页、背景选图修复、卡片美化、图标换奶白极简。</p></div>
       <button class="x" id="announceClose" aria-label="关闭公告">✕</button>
     </div>
     <div class="progressrow">
@@ -376,7 +405,7 @@ body.smooth .announce,body.smooth .mod,body.smooth .tabbar,body.smooth .iconbtn{
 </div>
 
 <div class="sheet" id="sheet"><div class="mask" data-close></div><section class="panel" id="panel"></section></div>
-<input type="file" id="wallFile" accept="image/*" hidden>
+<input type="file" id="wallFile" accept="image/*" aria-label="选择背景图" style="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none">
 <div id="toast" role="status"></div>
 <div id="splash" role="img" aria-label="Sakura Swipe · GitHub 项目发现">
   <div class="sp-stars"></div><div class="sp-moon"></div>
@@ -415,7 +444,7 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.5.1";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
@@ -429,7 +458,7 @@ let ghAuthKind = load("gcf-gh-kind", "");        /* pat | device */
 let starredSet = new Set(load("gcf-starred", [])); /* 已同步的 Star 项目 full_name */
 /* 设置（全部持久化本机；旧键 gcf-sound/gcf-smooth/gcf-translate/gcf-wallpaper 保持兼容） */
 let vibrateOn = load("gcf-vibrate", true);
-let petalsOn = load("gcf-petals", true);
+let petalsOn = load("gcf-petals", true); /* 花瓣默认开（哥哥确认没问题，恢复原样） */
 let splashOn = load("gcf-splash", true);   /* 开屏动画（冷启动） */
 let shade = load("gcf-shade", 30);                 /* 背景暗罩 0-60 */
 let wallMode = load("gcf-wallmode", "default");    /* default | custom | none */
@@ -1317,8 +1346,8 @@ feedEl.addEventListener("click", e=>{
 
 /* ---------- 面板：详情 / 排行榜 / 搜索 / 收藏 ---------- */
 const sheet = $("#sheet"), panel = $("#panel");
-function openSheet(html){ panel.innerHTML = '<button class="close" data-close aria-label="关闭">✕</button>'+html; sheet.classList.add("open"); hydrateTranslations(panel); }
-function closeSheet(){ if (typeof setTab==="function") setTab("tabDiscover"); sheet.classList.remove("open"); }
+function openSheet(html){ sheet.classList.remove("board-page"); panel.innerHTML = '<button class="close" data-close aria-label="关闭">✕</button>'+html; sheet.classList.add("open"); hydrateTranslations(panel); }
+function closeSheet(){ if (typeof setTab==="function") setTab("tabDiscover"); sheet.classList.remove("open","board-page"); }
 sheet.addEventListener("click", e=>{ if (e.target.closest("[data-close]")) closeSheet(); });
 
 async function openDetail(r){
@@ -1403,6 +1432,7 @@ function openBoard(){
   openSheet("<h2>排行榜</h2><div class='tabs'>"
     + BOARDS.map((b,i)=>"<button data-board='"+b.id+"' class='"+(i===0?"on":"")+"'>"+b.name+"</button>").join("")
     + "</div><p class='sub' id='boardNote'>"+BOARDS[0].note+"</p><div id='boardBox'></div>");
+  sheet.classList.add("board-page");
   loadBoard("week");
 }
 panel.addEventListener("click", e=>{
@@ -1666,12 +1696,12 @@ function openSettings(){
   + segRow("背景图","自选图只存本机；默认图版权归原作者、个人学习使用",
       segHtml("wallmode",[["default","默认"],["custom","自选"],["none","渐变"]],wallMode))
   + "<div class='setrow'><span class='lab'>更换自选背景图<small>选图后自动压缩存本机</small></span>"
-  + "<button class='pill on' id='setWallBtn'>选图</button></div>"
+  + "<label class='pill on' id='setWallBtn' for='wallFile' style='cursor:pointer'>选图</label></div>"
   + "<div class='setrow'><span class='lab'>背景暗罩浓度<small>图太花时调高，文字更清楚</small></span>"
   + "<input type='range' id='shadeRange' min='0' max='60' step='2' value='"+shade+"'></div>"
   + segRow("字体大小","卡片标题与简介字号",
       segHtml("font",[["small","小"],["std","标准"],["large","大"]],fontSize))
-  + switchRow("petals","花瓣动画","飘落的花瓣装饰",petalsOn)
+  + switchRow("petals","花瓣动画","飘落的花瓣装饰，不喜欢可关",petalsOn)
   + switchRow("splash","开屏动画","冷启动夜樱星图里曦瑶迎接你，轻触可跳过；热启动不重复",splashOn)
   + switchRow("smooth","流畅模式","关毛玻璃模糊保帧率，低端机推荐",smooth)
   + "</div>"
@@ -1764,7 +1794,8 @@ function bindSettings(){
     shade = +range.value; paintShade(); save("gcf-shade", shade);
   });
   const wallBtn = $("#setWallBtn");
-  if (wallBtn) wallBtn.onclick = ()=>{ haptic("tap"); wallFile.click(); };
+  /* label[for=wallFile] 原生触发选图（WebView 里比 JS click 可靠）；这里只做触感，不 preventDefault */
+  if (wallBtn) wallBtn.addEventListener("click", ()=>haptic("tap"));
   const addWord = ()=>{
     const inp = $("#blockInput"), w = (inp?.value||"").trim().toLowerCase();
     if (!w) return;
@@ -1890,10 +1921,10 @@ wallFile.addEventListener("change", ()=>{
       toast("背景图换上啦（只存在本机）");
       if (sheet.classList.contains("open")) openSettings();
     } else toast("图片还是太大了存不下，换张小一点的");
+    wallFile.value = "";
   };
-  img.onerror = ()=>toast("这张图读不了，换一张试试");
+  img.onerror = ()=>{ wallFile.value=""; toast("这张图读不了，换一张试试"); };
   img.src = URL.createObjectURL(f);
-  wallFile.value = "";
 });
 
 /* ---------- 花瓣 ---------- */
@@ -1907,7 +1938,7 @@ for (let i=0;i<5;i++){
 paintSmooth(); paintPetals(); paintFont(); paintDailyDot();
 loadChannel(channel, false);
 /* 开屏：冷启动播一次（sessionStorage 标记，热启动/返回/重载不重复），
-   曦瑶图懒加载不阻塞首屏数据；约 1.5s 自动淡出，轻触立即跳过 */
+   曦瑶图懒加载不阻塞首屏数据；约 2.8s 自动淡出，轻触立即跳过 */
 (function splash(){
   const el = $("#splash"); if (!el) return;
   let shown = false;
@@ -1925,7 +1956,7 @@ loadChannel(channel, false);
     setTimeout(()=>el.remove(), 360);
   };
   el.addEventListener("pointerdown", dismiss);
-  setTimeout(dismiss, 1500);
+  setTimeout(dismiss, 2800);
 })();
 if (ghToken) setTimeout(()=>syncStarred().catch(()=>{}), 1500);
 resumeDeviceFlow();  /* 恢复被重载打断的设备码登录 */  /* 后台对齐 Star 状态 */

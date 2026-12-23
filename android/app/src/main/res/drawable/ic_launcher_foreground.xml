@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.5.0 图标瘦身方案1：单花 + 月（哥哥未选，先用推荐版，可换） -->
+<!-- v1.5.1 图标方案 C 奶白极简（哥哥选定）：双瓣 + 深粉芯，背景色见 ic_launcher_background -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F5E6B8"
-        android:pathData="M82,22 a15,15 0 1,0 9,25 a18,18 0 1,1 -9,-25 Z" />
-    <group android:translateX="50" android:translateY="60" android:rotation="0" android:scaleX="0.92" android:scaleY="0.92"><path android:fillColor="#F38FB6" android:pathData="M0,-34 C9,-26 13,-14 10,-2 C8,7 4,12 0,15 C-4,12 -8,7 -10,-2 C-13,-14 -9,-26 0,-34 Z"/></group>
-    <group android:translateX="50" android:translateY="60" android:rotation="72" android:scaleX="0.92" android:scaleY="0.92"><path android:fillColor="#F38FB6" android:pathData="M0,-34 C9,-26 13,-14 10,-2 C8,7 4,12 0,15 C-4,12 -8,7 -10,-2 C-13,-14 -9,-26 0,-34 Z"/></group>
-    <group android:translateX="50" android:translateY="60" android:rotation="144" android:scaleX="0.92" android:scaleY="0.92"><path android:fillColor="#F38FB6" android:pathData="M0,-34 C9,-26 13,-14 10,-2 C8,7 4,12 0,15 C-4,12 -8,7 -10,-2 C-13,-14 -9,-26 0,-34 Z"/></group>
-    <group android:translateX="50" android:translateY="60" android:rotation="216" android:scaleX="0.92" android:scaleY="0.92"><path android:fillColor="#F38FB6" android:pathData="M0,-34 C9,-26 13,-14 10,-2 C8,7 4,12 0,15 C-4,12 -8,7 -10,-2 C-13,-14 -9,-26 0,-34 Z"/></group>
-    <group android:translateX="50" android:translateY="60" android:rotation="288" android:scaleX="0.92" android:scaleY="0.92"><path android:fillColor="#F38FB6" android:pathData="M0,-34 C9,-26 13,-14 10,-2 C8,7 4,12 0,15 C-4,12 -8,7 -10,-2 C-13,-14 -9,-26 0,-34 Z"/></group>
-    <path android:fillColor="#FFD76E"
-        android:pathData="M43.8,60 a6.2,6.2 0 1,0 12.4,0 a6.2,6.2 0 1,0 -12.4,0 Z" />
+    <path android:fillColor="#E6FFB3C9"
+        android:pathData="M54.0,75.9 L54.7,72.9 L55.4,70.0 L56.0,67.1 L56.5,64.3 L56.9,61.6 L57.1,59.0 L57.2,56.5 L57.1,54.2 L56.7,52.0 L56.2,50.1 L55.4,48.3 L54.3,46.7 L53.0,45.3 L51.5,44.1 L49.7,43.1 L47.7,42.2 L45.5,41.5 L43.1,41.0 L40.5,40.6 L37.8,40.3 L35.0,40.2 L32.0,40.1 L29.0,40.0 L25.9,40.0 L25.9,40.0 L25.2,42.9 L24.6,45.9 L24.0,48.7 L23.4,51.6 L23.1,54.3 L22.8,56.9 L22.7,59.3 L22.9,61.7 L23.2,63.8 L23.8,65.8 L24.6,67.5 L25.6,69.1 L26.9,70.5 L28.4,71.7 L30.2,72.8 L32.2,73.6 L34.4,74.3 L36.8,74.8 L39.4,75.2 L42.1,75.5 L45.0,75.7 L47.9,75.8 L51.0,75.8 L54.0,75.9 Z" />
+    <path android:fillColor="#FF7FAB"
+        android:pathData="M54.0,75.9 L56.8,74.8 L59.7,73.7 L62.4,72.6 L65.0,71.5 L67.5,70.3 L69.8,69.0 L71.9,67.7 L73.7,66.3 L75.3,64.8 L76.6,63.3 L77.6,61.6 L78.4,59.8 L78.8,58.0 L79.0,56.0 L78.8,54.0 L78.4,51.9 L77.7,49.6 L76.8,47.4 L75.7,45.0 L74.4,42.6 L73.0,40.1 L71.4,37.6 L69.8,35.1 L68.1,32.5 L68.1,32.5 L65.2,33.6 L62.4,34.7 L59.7,35.8 L57.1,36.9 L54.6,38.1 L52.3,39.4 L50.2,40.7 L48.4,42.1 L46.8,43.6 L45.5,45.2 L44.4,46.8 L43.7,48.6 L43.3,50.4 L43.1,52.4 L43.3,54.4 L43.7,56.5 L44.4,58.8 L45.3,61.1 L46.4,63.4 L47.7,65.8 L49.1,68.3 L50.7,70.8 L52.3,73.3 L54.0,75.9 Z" />
+    <path android:fillColor="#C9184A"
+        android:pathData="M51.0,75.9 a3.0,3.0 0 1,0 6.1,0 a3.0,3.0 0 1,0 -6.1,0 Z" />
 </vector>

@@ -14,8 +14,8 @@ android {
         applicationId "com.qazxn27.githubcardfeed"
         minSdkVersion rootProject.ext.minSdkVersion
         // 每发一版必须递增 versionCode，否则安卓不认升级；与网页 APP_VERSION 同步
-        versionCode 10500
-        versionName "1.5.0"
+        versionCode 10501
+        versionName "1.5.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
