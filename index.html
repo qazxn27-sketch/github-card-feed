@@ -127,60 +127,55 @@ header{flex:0 0 auto;padding:10px calc(10px + var(--safe-right)) 2px calc(10px +
 .empty button{margin-top:14px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff;font-weight:800}
 .empty .ghostbtn{background:rgba(255,255,255,.78);color:var(--rose);margin-left:8px}
 .seedbadge{background:linear-gradient(135deg,#b388ff,var(--rose))}
-/* 开屏动画（v1.4.0 方案 B 卡片飞入探头）：粉底三张毛玻璃卡 stagger 飞入，
-   曦瑶从主卡后探头；约 1.5s 自动淡出，轻触跳过；设置「② 外观」可关，冷启动只播一次 */
+/* 开屏动画（v1.4.1 方案 A 夜樱星图）：深紫夜空+月+星座环缓转+星点闪烁+花瓣落，
+   曦瑶居中淡入上浮；约 1.5s 自动淡出，轻触跳过；设置「② 外观」可关，冷启动只播一次 */
 #splash{
-  position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
   padding:calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
   background:
-    radial-gradient(90% 55% at 15% 0%,rgba(255,255,255,.9),transparent 60%),
-    radial-gradient(80% 60% at 95% 18%,rgba(255,143,171,.55),transparent 65%),
-    linear-gradient(165deg,#fff0f5 0%,#ffd6e4 38%,#ffb3c9 72%,#ff8fab 100%);
+    radial-gradient(70% 42% at 82% 8%,rgba(255,240,200,.28),transparent 60%),
+    radial-gradient(90% 60% at 50% 38%,rgba(124,58,237,.42),transparent 65%),
+    linear-gradient(175deg,#160a2e 0%,#2a1152 45%,#3b1470 78%,#2a0f4d 100%);
   transition:opacity .32s ease;
 }
 #splash.bye{opacity:0;pointer-events:none}
-.sp-stage{position:relative;width:280px;height:300px;flex:0 0 auto}
-.sp-card{
-  position:absolute;border-radius:26px;border:1px solid var(--line);
-  background:var(--glass);box-shadow:var(--shadow);
-  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
-  opacity:0;animation:sp-fly .62s cubic-bezier(.22,1.36,.36,1) forwards;
-}
-.sp-c1{width:150px;height:205px;left:2px;top:52px;transform:rotate(-11deg);animation-delay:.02s}
-.sp-c2{width:150px;height:205px;right:2px;top:52px;transform:rotate(11deg);animation-delay:.14s}
-.sp-main{
-  width:190px;height:252px;left:50%;top:34px;margin-left:-95px;z-index:2;
-  background:linear-gradient(170deg,rgba(255,250,251,.92),rgba(255,240,245,.84));
-  animation-delay:.26s;padding:18px 16px;
-}
-@keyframes sp-fly{
-  from{opacity:0;translate:0 74px;scale:.9}
-  to{opacity:1;translate:0 0;scale:1}
-}
-.sp-main .sp-cover{height:86px;border-radius:16px;background:linear-gradient(135deg,#ffd6e4,#ff8fab);
-  display:grid;place-items:center;font-size:34px}
-.sp-main .sp-line{height:11px;border-radius:99px;background:rgba(201,24,74,.28);margin-top:14px}
-.sp-main .sp-line.short{width:58%}
-.sp-main .sp-chips{display:flex;gap:6px;margin-top:14px}
-.sp-main .sp-chips i{font-style:normal;font-size:11px;font-weight:800;color:var(--rose);
-  background:rgba(255,179,201,.5);padding:4px 9px;border-radius:999px}
-#spImg{
-  position:absolute;z-index:1;width:158px;height:auto;right:-6px;top:-58px;
-  opacity:0;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(160,40,85,.35));
-  animation:sp-peek .55s cubic-bezier(.34,1.56,.64,1) .58s forwards;
-}
-@keyframes sp-peek{
-  from{opacity:0;transform:translateY(46px) rotate(7deg)}
-  to{opacity:1;transform:translateY(0) rotate(3deg)}
-}
-.sp-title{margin:26px 0 0;font-size:31px;font-weight:900;letter-spacing:.5px;color:var(--ink);
-  opacity:0;animation:sp-up .5s ease .52s forwards;text-align:center}
-.sp-sub{margin:7px 0 0;font-size:14.5px;font-weight:700;color:var(--rose);
-  opacity:0;animation:sp-up .5s ease .64s forwards;text-align:center}
-.sp-skip{margin:30px 0 0;font-size:12px;color:var(--muted);font-weight:600;
-  opacity:0;animation:sp-up .5s ease .9s forwards}
+.sp-moon{position:absolute;top:7%;right:11%;width:64px;height:64px;border-radius:50%;
+  background:radial-gradient(circle at 38% 36%,#fffbe8,#f5e6b8 70%,#e8d194);
+  box-shadow:0 0 42px 14px rgba(255,240,190,.35);opacity:0;animation:sp-fade .7s ease .1s forwards}
+.sp-stars{position:absolute;inset:0;pointer-events:none;opacity:0;animation:sp-fade 1s ease .15s forwards;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 9%,#ffe4f1,transparent),
+    radial-gradient(1.8px 1.8px at 44% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 63% 12%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 76% 30%,#ffe9a8,transparent),radial-gradient(1.2px 1.2px at 90% 44%,#fff,transparent),
+    radial-gradient(1.6px 1.6px at 8% 52%,#fff,transparent),radial-gradient(1.2px 1.2px at 20% 74%,#ffe4f1,transparent),
+    radial-gradient(1.7px 1.7px at 86% 68%,#fff,transparent),radial-gradient(1.2px 1.2px at 70% 84%,#ffe9a8,transparent),
+    radial-gradient(1.4px 1.4px at 34% 90%,#fff,transparent),radial-gradient(1.2px 1.2px at 55% 66%,#fff,transparent)}
+@keyframes sp-fade{to{opacity:1}}
+.sp-stage{position:relative;width:300px;height:340px;flex:0 0 auto;display:grid;place-items:center}
+.sp-ring{position:absolute;width:292px;height:292px;border-radius:50%;
+  border:1px solid rgba(255,214,235,.55);box-shadow:inset 0 0 0 12px rgba(255,214,235,.06);
+  opacity:0;animation:sp-fade .8s ease .2s forwards,sp-spin 26s linear infinite}
+.sp-ring::before,.sp-ring::after{content:"✦";position:absolute;color:#ffe9a8;font-size:15px;text-shadow:0 0 8px #ffd76e}
+.sp-ring::before{top:-9px;left:50%}
+.sp-ring::after{bottom:16px;right:8px;font-size:12px}
+@keyframes sp-spin{to{rotate:360deg}}
+#spImg{position:relative;z-index:1;height:332px;width:auto;max-width:88vw;pointer-events:none;
+  filter:drop-shadow(0 14px 26px rgba(10,2,30,.55));
+  opacity:0;animation:sp-rise .75s cubic-bezier(.22,1,.36,1) .28s forwards}
+@keyframes sp-rise{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
+.sp-petal{position:absolute;top:-18px;width:15px;height:11px;border-radius:80% 0 80% 0;
+  background:rgba(255,183,213,.85);pointer-events:none;opacity:0;animation:sp-fall 1.7s linear forwards}
+@keyframes sp-fall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}12%{opacity:1}
+  100%{opacity:.15;transform:translate3d(-52px,72dvh,0) rotate(340deg)}}
+.sp-title{margin:20px 0 0;font-size:32px;font-weight:900;letter-spacing:.5px;color:#fff;text-align:center;
+  text-shadow:0 2px 18px rgba(255,143,171,.55);opacity:0;animation:sp-up .5s ease .62s forwards}
+.sp-sub{margin:7px 0 0;font-size:15px;font-weight:700;color:#ffc7dd;text-align:center;
+  opacity:0;animation:sp-up .5s ease .74s forwards}
+.sp-tag{margin:5px 0 0;font-size:12.5px;font-weight:600;color:rgba(255,214,235,.78);text-align:center;
+  opacity:0;animation:sp-up .5s ease .84s forwards}
+.sp-skip{margin:26px 0 0;font-size:12px;color:rgba(255,214,235,.66);font-weight:600;
+  opacity:0;animation:sp-up .5s ease .95s forwards}
 @keyframes sp-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-body.smooth .sp-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass-strong)}
 /* 花瓣 */
 .petal{position:fixed;top:-24px;z-index:3;pointer-events:none;width:14px;height:11px;border-radius:80% 0 80% 0;background:rgba(255,143,171,.75);animation:fall linear infinite}
 @keyframes fall{to{transform:translate3d(-46px,110dvh,0) rotate(560deg)}}
@@ -333,18 +328,16 @@ input[type=range]{accent-color:var(--rose);width:130px;flex:0 0 auto}
 <input type="file" id="wallFile" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <div id="splash" role="img" aria-label="Sakura GitSwipe · GitHub卡片流">
-  <div class="sp-stage">
-    <div class="sp-card sp-c1"></div>
-    <div class="sp-card sp-c2"></div>
-    <img id="spImg" alt="">
-    <div class="sp-card sp-main">
-      <div class="sp-cover">🌸</div>
-      <div class="sp-line"></div><div class="sp-line short"></div>
-      <div class="sp-chips"><i>★ Star</i><i>♥ 收藏</i></div>
-    </div>
-  </div>
+  <div class="sp-stars"></div><div class="sp-moon"></div>
+  <i class="sp-petal" style="left:16%;animation-delay:.05s"></i>
+  <i class="sp-petal" style="left:38%;animation-delay:.3s;width:12px"></i>
+  <i class="sp-petal" style="left:64%;animation-delay:.18s"></i>
+  <i class="sp-petal" style="left:84%;animation-delay:.45s;width:11px"></i>
+  <i class="sp-petal" style="left:50%;animation-delay:.6s;width:13px"></i>
+  <div class="sp-stage"><div class="sp-ring"></div><img id="spImg" alt=""></div>
   <h1 class="sp-title">Sakura GitSwipe</h1>
-  <p class="sp-sub">GitHub卡片流 · 像刷短视频一样刷 GitHub 项目</p>
+  <p class="sp-sub">GitHub卡片流</p>
+  <p class="sp-tag">与曦瑶一起 · 刷开源项目</p>
   <p class="sp-skip">轻触跳过</p>
 </div>
 <script>try{if(localStorage.getItem("gcf-splash")==="false"||sessionStorage.getItem("gcf-splash-shown"))document.getElementById("splash").style.display="none"}catch(e){}</script>
@@ -371,7 +364,7 @@ const CHANNELS = [
   { id:"learn", name:"学习", q:"topic:education stars:>200" },
 ];
 const POOL = 50, POOL_TTL = 6*3600e3;
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const $ = s => document.querySelector(s);
 const feedEl = $("#feed"), toastEl = $("#toast");
 let channel = "rec", cards = [], favs = load("gcf-favs", {}), soundOn = load("gcf-sound", true);
@@ -646,7 +639,10 @@ async function pollDeviceFlow(){
     try{
       const poll = await githubLoginPost("/login/oauth/access_token",
         {client_id:GH_CLIENT_ID, device_code:flow.deviceCode,
-         grant_type:"urn:ietf:params:oauth:grant_type:device_code"});
+         /* 注意 grant-type 是连字符（RFC 8628/GitHub 官方文档），写成 grant_type
+            下划线 GitHub 不认此 grant，会按网页流程索要 client_secret 并报
+            incorrect_client_credentials——v1.4.0 真机“没认出应用凭据”即此因。 */
+         grant_type:"urn:ietf:params:oauth:grant-type:device_code"});
       p = poll.body;
       if (!p.access_token && !p.error) throw new Error("empty");
     }catch(e){
@@ -688,7 +684,8 @@ async function pollDeviceFlow(){
     /* expired_token / access_denied 等终止错误：常驻显示原因 + 可重试 */
     if (deviceFlow === flow) deviceFlow = null;
     persistDeviceFlow();
-    deviceError = p.error === "incorrect_client_credentials" ? "GitHub 没认出应用凭据，重新点一次登录；反复出现请去仓库反馈"
+    deviceError = p.error === "incorrect_client_credentials" ? "GitHub 没认出应用凭据（incorrect_client_credentials），重新点一次登录；反复出现请去仓库反馈"
+      : p.error === "unsupported_grant_type" ? "登录请求类型不被 GitHub 接受（unsupported_grant_type），请更新 App 后重试"
       : p.error === "expired_token" ? "设备码过期了，重新点一次登录"
       : p.error === "access_denied" ? "你在 GitHub 取消了授权，想连再点一次"
       : (p.error_description || p.error || "登录失败，重新点一次试试");
@@ -1614,7 +1611,7 @@ function openSettings(){
   + segRow("字体大小","卡片标题与简介字号",
       segHtml("font",[["small","小"],["std","标准"],["large","大"]],fontSize))
   + switchRow("petals","花瓣动画","飘落的花瓣装饰",petalsOn)
-  + switchRow("splash","开屏动画","冷启动时曦瑶探头打招呼，轻触可跳过；热启动不重复",splashOn)
+  + switchRow("splash","开屏动画","冷启动夜樱星图里曦瑶迎接你，轻触可跳过；热启动不重复",splashOn)
   + switchRow("smooth","流畅模式","关毛玻璃模糊保帧率，低端机推荐",smooth)
   + "</div>"
 

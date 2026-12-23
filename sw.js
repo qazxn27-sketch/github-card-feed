@@ -1,5 +1,5 @@
 // 简单缓存壳：缓存应用外壳，GitHub API 与封面图走网络（数据新鲜优先）
-const CACHE = "github-card-feed-v11"; // v1.4.0 顶栏三区 + 改名 + 开屏，升版清旧壳
+const CACHE = "github-card-feed-v13"; // v1.4.1 开屏A+修设备码grant-type，升版清旧壳
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./assets/wallpaper.js", "./assets/seed.js", "./assets/xiyao.js"];
 
 self.addEventListener("install", (e) => {
